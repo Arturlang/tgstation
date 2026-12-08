@@ -154,6 +154,14 @@
 
 #define FORCE_MAP_DIRECTORY MAP_DIRECTORY_MAPS
 
+// OD SHUTTLES (OpenDream only): shuttles a pilot flies by hand in real time and docks (code/modules/od_shuttles).
+// Off by default. Uncomment, or give it to the OpenDream compiler: --define OPENDREAM_SHUTTLES
+// #define OPENDREAM_SHUTTLES
+#if defined(OPENDREAM_SHUTTLES) && !defined(OPENDREAM)
+#error OPENDREAM_SHUTTLES needs the OpenDream compiler and server (it uses /datum/od_grid)
+#endif
+// OD SHUTTLES end
+
 //Additional code for the above flags.
 #ifdef TESTING
 #warn compiling in TESTING mode. testing() debug messages will be visible.
