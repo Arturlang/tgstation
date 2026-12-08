@@ -198,6 +198,7 @@
 		if(H)
 			vacated += H
 	give_back_host_things(host_z)
+	regrid(turfs, host_z, port.x, port.y, port.x, port.y, 0)
 	for(var/turf/H as anything in vacated)
 		var/area/A = H.loc
 		LISTASSERTLEN(A.turfs_by_zlevel, H.z, list())
@@ -287,6 +288,7 @@
 		return "Cannot dock: [grid.dock_reason]."
 	docking_at = S
 	covered_turfs = footprint
+	dock_from = list(port.x, port.y, (((dir2angle(port.dir) - dir2angle(S.dir)) / 90) % 4 + 4) % 4)
 	log_shuttle("[key_name(user)] docked [port] by hand at [S].")
 	return null
 
@@ -325,6 +327,9 @@
 	for(var/turf/T as anything in turfs)
 		old_z[T] = ship_z // grid.ship_z is the host's now
 	rezone(turfs, old_z)
+	if(dock_from)
+		regrid(turfs, ship_z, dock_from[1], dock_from[2], port.x, port.y, dock_from[3])
+		dock_from = null
 	port.mode = SHUTTLE_IDLE
 	port.timer = 0
 	port.destination = null
@@ -428,6 +433,32 @@
 		if(lights && !lights.needs_update)
 			lights.needs_update = TRUE
 			SSlighting.objects_queue += lights
+
+/// Where the port was before a hand dock: list(x, y, counterclockwise quarter turns of the dock)
+/datum/od_ship/var/list/dock_from
+
+/// Movables changed place with no Moved(): the spatial grid (hearing, clients) and the z change hooks (SSmobs lists,
+/// planes) are told as Moved() would. The old place of each is found from the port: old port (ox, oy) on old_z, new
+/// port (nx, ny), the dock turned the layout quarter times counterclockwise. Host things are left out.
+/datum/od_ship/proc/regrid(list/turfs, old_z, ox, oy, nx, ny, quarter)
+	for(var/turf/T as anything in turfs)
+		for(var/atom/movable/thing as anything in T)
+			if(thing.loc != T || host_things[thing])
+				continue
+			var/rx = thing.x - nx
+			var/ry = thing.y - ny
+			for(var/i in 1 to quarter) // turn back, clockwise
+				var/old_rx = rx
+				rx = ry
+				ry = -old_rx
+			var/turf/old_turf = locate(ox + rx, oy + ry, old_z)
+			if(!old_turf)
+				continue
+			if(HAS_SPATIAL_GRID_CONTENTS(thing))
+				SSspatial_grid.exit_cell(thing, old_turf)
+				SSspatial_grid.enter_cell(thing, T)
+			if(old_turf.z != T.z)
+				thing.on_changed_z_level(old_turf, T, GET_TURF_PLANE_OFFSET(old_turf) == GET_TURF_PLANE_OFFSET(T))
 
 /// Areas keep their turfs in lists by z: the turfs that changed z go to the new list
 /datum/od_ship/proc/rezone(list/turfs, list/old_z)
