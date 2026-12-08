@@ -40,6 +40,9 @@
 		to_chat(user, span_warning("Access denied."))
 		return
 	var/datum/od_ship/ship = port.get_od_ship()
+	// A pilot whose mob lost the controls (a new login sets its focus back) or is this user: that one ends
+	if(ship.pilot && (ship.pilot.pilot?.focus != ship.pilot || ship.pilot.pilot == user))
+		ship.pilot.stop()
 	if(ship.pilot)
 		to_chat(user, span_warning("[ship.pilot.pilot] flies this shuttle now."))
 		return

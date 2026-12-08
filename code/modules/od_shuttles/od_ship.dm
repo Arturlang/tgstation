@@ -316,11 +316,11 @@
 	var/obj/docking_port/stationary/S = docking_at
 	docking_at = null
 	flying = FALSE
-	GLOB.od_ship_levels -= "[grid.ship_z]"
+	GLOB.od_ship_levels -= "[ship_z]"
 	var/list/turfs = ship_turfs()
 	var/list/old_z = list()
 	for(var/turf/T as anything in turfs)
-		old_z[T] = grid.ship_z
+		old_z[T] = ship_z // grid.ship_z is the host's now
 	rezone(turfs, old_z)
 	port.mode = SHUTTLE_IDLE
 	port.timer = 0
