@@ -83,6 +83,8 @@
 	var/launching = FALSE
 	/// The port it docks at by hand now (final approach)
 	var/obj/docking_port/stationary/docking_at
+	/// The station turfs it covers at that port (they wait on the shuttle's level while it is docked)
+	var/list/covered_turfs
 	/// Host things the shuttle covers while docked, given back to the host at the undock: thing -> list(x, y)
 	var/list/host_things = list()
 	/// The pilot's controller, if one flies it
@@ -284,6 +286,7 @@
 		host_things.Cut()
 		return "Cannot dock: [grid.dock_reason]."
 	docking_at = S
+	covered_turfs = footprint
 	log_shuttle("[key_name(user)] docked [port] by hand at [S].")
 	return null
 
@@ -338,6 +341,11 @@
 	for(var/turf/T as anything in turfs)
 		for(var/turf/N as anything in RANGE_TURFS(1, T))
 			ring[N] = TRUE
+	// The covered turfs keep lighting corners with the station's place and z; their own lights (starlight) would use
+	// them on the shuttle's level (a corner on another z: tg's multi-z light path, list index out of bounds)
+	if(covered_turfs)
+		drop_corners(covered_turfs)
+		covered_turfs = null
 	relight(ring)
 	port.check_poddoors()
 	tell_pilot("Docked at [S || "the station"].")
