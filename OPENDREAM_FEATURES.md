@@ -28,6 +28,11 @@ Boarding (`boarding.dm`, SHUTTLE-4; OpenDream does the places, the game decides 
   be bound as well (unbound by default). Turn, brake, dock and leave use their default keys (Q/E, Space, F, X)
   when the player's saved keybindings left them unbound because the key was taken.
 
+Diagonal hull corners (titanium, plastitanium; `od_shuttles/od_ship_corners.dm`): in flight a corner whose open
+half shows space loses that space underlay (kept, put back at the dock), and its lighting object is masked to the
+wall half. OpenDream then draws the place under the ship in the open half (station floor or real space) with that
+place's light. Docked, and with the flag off, corners look as on BYOND.
+
 ## To do
 
 Order: shuttle fixes first, then the two engine features below, then thrusters, then item physics.
@@ -37,7 +42,6 @@ Order: shuttle fixes first, then the two engine features below, then thrusters, 
   a player in space without a suit goes cold and the crit vignette blacks the screen round them.
 - From on board, station walls do not block sight.
 - Hover names and reach do not work on things outside the hull.
-- Titanium corner walls show a space turf of their own instead of what is under the ship.
 - The view shifts constantly in flight; a toggle for camera modes is wanted (ship-up / world-up).
 - A mob's facing is not turned when it crosses onto a turned shuttle.
 - Ships and the station should always interact: `view()`, `range()`, `get_dist()`, movement and `in view` checks
