@@ -1,8 +1,10 @@
 # OpenDream-only features on this branch
 
 This branch holds /tg/station features that need the OpenDream engine. Each one sits behind a compile flag in
-`code/_compile_options.dm`, off by default, so the code base still compiles and runs unchanged without the flag.
-`od_fly.dme` is a ready-made build with the shuttle flag on.
+`code/_compile_options.dm`. The shuttle flag is on by default when the OpenDream compiler builds `tgstation.dme`
+and off on BYOND, so the code base still compiles and runs unchanged there. To build without shuttles on OpenDream:
+`--define OPENDREAM_NO_SHUTTLES`. Other flags are off by default.
+`od_fly.dme` is the same build with the map forced to MetaStation (the flight was tested on its mining shuttle).
 
 Branch history: this branch was `od-shuttles` (hand-flown shuttles only). It was branched as `od-engine-features`
 when more engine features were planned for it. `od-shuttles` stays as the shuttle-only state at that point.
