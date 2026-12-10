@@ -54,6 +54,15 @@ across the hull. A thrown thing or a projectile that changes level turns into th
 stays straight in the world (shuttle speed is not added; default, not decided). Plain get_step() of a turf still
 stays on its level (lighting corners need that).
 
+Camera on board (`od_shuttles/od_ship_camera.dm`, SHUTTLE-5): OpenDream client option "Shuttle camera" in its
+OpenDream menu (window icon menu, or Ctrl+Shift+F11): Ship up (default: the shuttle stays upright, the station
+turns) or World up (north stays up, the shuttle turns about the player). The player's menu pick is saved by the
+client. Key binding "Shuttle: camera ship up / world up" (unbound by default) and verb "Shuttle Camera" (OOC tab)
+toggle it for the session. DM way: `winset(client, "opendream_shuttlecam_world", "is-checked=true")` (or `_ship`)
+picks one for the session; `is-disabled=true` on both entries locks it. The movement keys are not changed by the
+mode: on board a step north is the shuttle's north, and the pilot's thrust keys are the shuttle's frame (W = bow).
+The flight is smooth also when the server is busy (OpenDream draws it on a clock of server ticks).
+
 ## To do
 
 Order: shuttle fixes first, then the two engine features below, then thrusters, then item physics.
@@ -61,7 +70,6 @@ Order: shuttle fixes first, then the two engine features below, then thrusters, 
 ### Shuttles: open problems
 - "The shuttle goes invisible for whoever left": not reproduced after the boarding work (the ship stays drawn);
   a player in space without a suit goes cold and the crit vignette blacks the screen round them.
-- The view shifts constantly in flight; a toggle for camera modes is wanted (ship-up / world-up).
 - A mob's facing is not turned when it crosses onto a turned shuttle.
 - Ships and the station should always interact: view(), range(), get_dist(), get_dir(), `in view`, can_see(),
   get_line(), throws, projectiles and walk_to work across the hull now; still not: x/y/z and plain locate() as
