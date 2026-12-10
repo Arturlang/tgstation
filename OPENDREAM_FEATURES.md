@@ -1,0 +1,96 @@
+# OpenDream-only features on this branch
+
+This branch holds /tg/station features that need the OpenDream engine. Each one sits behind a compile flag in
+`code/_compile_options.dm`, off by default, so the code base still compiles and runs unchanged without the flag.
+`od_fly.dme` is a ready-made build with the shuttle flag on.
+
+Branch history: this branch was `od-shuttles` (hand-flown shuttles only). It was branched as `od-engine-features`
+when more engine features were planned for it. `od-shuttles` stays as the shuttle-only state at that point.
+
+## Done
+
+### Hand-flown shuttles (`OPENDREAM_SHUTTLES`)
+Code: `code/modules/shuttle/od_shuttles/`. A shuttle undocks, is flown by hand with the movement keys, collides
+with the station and other ships, and docks again. Radio works across the hull.
+
+## To do
+
+Order: shuttle fixes first, then the two engine features below, then thrusters, then item physics.
+
+### Shuttles: open problems
+- Leaving and entering a flying shuttle is broken; the shuttle goes invisible for whoever left.
+- From on board, station walls do not block sight.
+- Hover names and reach do not work on things outside the hull.
+- Titanium corner walls show a space turf of their own instead of what is under the ship.
+- The view shifts constantly in flight; a toggle for camera modes is wanted (ship-up / world-up).
+- Strafe has no working key binding.
+- Boarding rules (decided): attach to the hull by choice at low speed; walk on through any open hole or airlock
+  where it makes sense; a mob hit by a moving hull is bumped, not picked up.
+- Ships and the station should always interact: `view()`, `range()`, `get_dist()`, movement and `in view` checks
+  across the hull, so spells, the singularity and its beacons, explosions and projectiles work with no change to
+  their code. This is engine work; game code here only has to stop assuming "same z-level".
+- No overmap. Ships fly over the real map.
+- Later: docking auto-align, autopilot and call-home.
+
+### Native atmos gas maths (flag to add: `OPENDREAM_NATIVE_ATMOS`)
+Goal: the engine holds the gas data and runs the turf sharing pass on worker threads. DM keeps the game logic.
+
+- The gas mixture is a separate type that the engine provides and that is plainly OpenDream's own, named like
+  the shuttle type (`/datum/od_grid`): `/datum/od_gas_mixture`. It holds the gas data in the engine and has the
+  maths as built-in procs (`get_moles`, `set_moles`, `merge`, `remove`, `return_pressure`, temperature access,
+  `equalize`, ...). The game's own `/datum/gas_mixture` is left as it is.
+- With the flag on, the game switches which type it uses for a mixture (one define for the type path, used where
+  mixtures are made and typed), so both kinds can be compiled and compared, and nothing changes with the flag off.
+  The game's extra procs on mixtures (reactions, analyzer text, VV) are written for the OD type next to the old
+  ones.
+- `SSair` asks the engine to process the active turfs and gets back the list of turfs that need game logic
+  (visible gas, reactions, fire, pressure movement); those run in DM as now.
+- The engine must be told, when it happens, of anything that changes airflow: a door, a wall or window built or
+  broken, a turf replaced, a firelock.
+- To port: every place that reads or writes the gas list directly (reactions, pipes and pipenets, canisters,
+  breathing, scrubbers and vents, hot spots, the supermatter, admin tools and VV).
+- Check first: where SSair's time goes on OpenDream. If most of it is appearance updates and sending state to
+  clients and not the gas maths, the gain is small.
+
+### Engine lighting (flag to add: `OPENDREAM_ENGINE_LIGHTING`)
+Goal: the client draws light from the light sources on the GPU. No lighting objects, no appearance updates for
+light. DM keeps `set_light()` and the light vars.
+
+The hard part is that every light system in the code base has to keep working. Each of these needs a decision
+(the engine does it / DM keeps it / dropped behind the flag) and a test:
+
+1. Static lighting: `lighting_source`, `lighting_corner`, `lighting_object`, `SSlighting`. Replaced by the engine.
+   The corner style (soft falloff between tile corners) has to be copied by the shader, or it will look different.
+2. Overlay lights (`/datum/component/overlay_lighting`): movable lights (flashlights, PDAs, mobs), their cones
+   and directional and beam kinds. The engine could draw these too; until then they must still mix correctly
+   with engine light.
+3. Areas with base lighting / fullbright (`base_lighting_alpha`, `static_lighting = FALSE`), and space.
+4. Starlight and other lights that turfs give off by themselves.
+5. Emissives and emissive blockers (the emissive plane): things that glow in the dark and things that hide a
+   glow. They are cut into the lighting plane by filters today.
+6. Night vision and lighting cutoffs (`lighting_cutoff_red/green/blue`, the `light_cutdown` / `light_cutup`
+   filters), thermal and meson sight, the `see_in_dark` family. Per viewer, so the client needs each viewer's
+   values.
+7. Game logic that reads light: `get_lumcount()` (nightmares, shadow walk, plants, light eaters, moths, some
+   mood and AI code) and BYOND's own `luminosity` for `view()` in the dark. The server still needs a cheap,
+   correct answer with no lighting objects.
+8. Colour and state changes: nightshift, emergency lights on power loss, fire alarm colour, flicker, broken and
+   burned-out fixtures, `light_on`.
+9. Opacity: walls, doors and windows that block light, and their changes (a door opening must update light at
+   once); directional opacity.
+10. Multi-z: light through open space and from the level below.
+11. Things drawn on the lighting plane by hand: flashes, blind and darkness overlays, the lighting debug tools,
+    admin fullbright.
+12. Shuttles: a ship's lights and the station's lights on each other (ties in with "always interact").
+
+Suggested order: sources and opacity (1, 9) with `get_lumcount()` (7) first; then fullbright and space (3, 4);
+then emissives and night vision (5, 6); then overlay lights (2); the rest after.
+
+### Real thrusters for shuttles
+As SS14: thrust only from working, powered thruster machines that face the right way; gyroscopes to turn. Late,
+because every shuttle map needs thrusters placed. A shuttle that is not remapped keeps the whole-ship thrust.
+
+### Physics for items (after the shuttle work)
+Thrown items fly, bounce and slide to rest as in SS14, simulated by the engine, with DM hooks on events.
+`pass_flags` / `pass_flags_self` / `density` map to collision layers; a custom `CanPass` is asked once per
+contact and the answer is cached until one of the two atoms changes.
