@@ -68,13 +68,22 @@
 	var/steps = 1
 	if(current == target_turf)//they are on the same turf, source can see the target
 		return TRUE
+#ifdef OPENDREAM_SHUTTLES
+	// OD SHUTTLES (SHUTTLE-10): the line crosses a flying shuttle's hull (od_ship_lines.dm)
+	current = get_step_towards_world(current, target_turf)
+#else
 	current = get_step_towards(current, target_turf)
+#endif
 	while(current != target_turf)
-		if(steps > length)
+		if(!current || steps > length)
 			return FALSE
 		if(IS_OPAQUE_TURF(current))
 			return FALSE
+#ifdef OPENDREAM_SHUTTLES
+		current = get_step_towards_world(current, target_turf)
+#else
 		current = get_step_towards(current, target_turf)
+#endif
 		steps++
 	return TRUE
 

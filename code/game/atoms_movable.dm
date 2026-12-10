@@ -1464,10 +1464,21 @@
 
 	var/datum/thrownthing/thrown_thing = new throw_datum_typepath(src, target, get_dir(src, target), range, speed, thrower, diagonals_first, force, gentle, callback, target_zone)
 
+#ifdef OPENDREAM_SHUTTLES
+	// OD SHUTTLES (SHUTTLE-10): a target across a flying shuttle's hull counts in src's frame (od_ship_lines.dm)
+	var/list/od_offset = target.z != src.z ? get_offset_world(src, target) : null
+	var/od_target_x = od_offset ? src.x + floor(od_offset[1] + 0.5) : target.x
+	var/od_target_y = od_offset ? src.y + floor(od_offset[2] + 0.5) : target.y
+	var/dist_x = abs(od_target_x - src.x)
+	var/dist_y = abs(od_target_y - src.y)
+	var/dx = (od_target_x > src.x) ? EAST : WEST
+	var/dy = (od_target_y > src.y) ? NORTH : SOUTH
+#else
 	var/dist_x = abs(target.x - src.x)
 	var/dist_y = abs(target.y - src.y)
 	var/dx = (target.x > src.x) ? EAST : WEST
 	var/dy = (target.y > src.y) ? NORTH : SOUTH
+#endif
 
 	if (dist_x == dist_y)
 		thrown_thing.pure_diagonal = 1

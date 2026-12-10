@@ -1000,14 +1000,29 @@
 		var/delete_distance = 0
 
 		if (moving_turfs)
+#ifdef OPENDREAM_SHUTTLES
+			// OD SHUTTLES (SHUTTLE-10): the next turf in the world, across a flying shuttle's hull (od_ship_lines.dm)
+			var/od_old_z = z
+			var/turf/new_turf = locate_world(x + x_shift, y + y_shift, z)
+#else
 			var/turf/new_turf = locate(x + x_shift, y + y_shift, z)
+#endif
 			// We've hit an invalid turf, end of a z level or smth went wrong
 			if (!istype(new_turf))
 				qdel(src)
 				return movements_done
 
 			// Move to the next tile
+#ifdef OPENDREAM_SHUTTLES
+			if (new_turf.z != z)
+				Move(new_turf, get_dir(src, new_turf))
+			else
+				step_towards(src, new_turf)
+			if (!QDELETED(src) && z != od_old_z)
+				od_frame_changed(od_old_z)
+#else
 			step_towards(src, new_turf)
+#endif
 			SEND_SIGNAL(src, COMSIG_PROJECTILE_MOVE_PROCESS_STEP)
 			// We hit something and got deleted, stop the loop
 			if (QDELETED(src))
@@ -1297,6 +1312,15 @@
 		return TRUE
 
 	if(target_loc)
+#ifdef OPENDREAM_SHUTTLES
+		// OD SHUTTLES (SHUTTLE-10): a target across a flying shuttle's hull, in the source's frame
+		var/list/od_offset = target_loc.z != source_loc.z ? get_offset_world(source_loc, target_loc) : null
+		if(od_offset)
+			xo = floor(od_offset[1] + 0.5)
+			yo = floor(od_offset[2] + 0.5)
+			set_angle(delta_to_angle(od_offset[1] * ICON_SIZE_X - pixel_x, od_offset[2] * ICON_SIZE_Y - pixel_y) + deviation)
+			return TRUE
+#endif
 		yo = target_loc.y - source_loc.y
 		xo = target_loc.x - source_loc.x
 		set_angle(get_angle(src, target_loc) + deviation)
@@ -1323,8 +1347,15 @@
 	if(target)
 		var/turf/source_loc = get_turf(source)
 		var/turf/target_loc = get_turf(target)
+#ifdef OPENDREAM_SHUTTLES
+		// OD SHUTTLES (SHUTTLE-10): a target across a flying shuttle's hull, in the source's frame
+		var/list/od_offset = target_loc.z != source_loc.z ? get_offset_world(source_loc, target_loc) : null
+		var/dx = ((od_offset ? od_offset[1] : target_loc.x - source_loc.x) * ICON_SIZE_X) + (target.pixel_x - source.pixel_x) + (p_x - (ICON_SIZE_X / 2))
+		var/dy = ((od_offset ? od_offset[2] : target_loc.y - source_loc.y) * ICON_SIZE_Y) + (target.pixel_y - source.pixel_y) + (p_y - (ICON_SIZE_Y / 2))
+#else
 		var/dx = ((target_loc.x - source_loc.x) * ICON_SIZE_X) + (target.pixel_x - source.pixel_x) + (p_x - (ICON_SIZE_X / 2))
 		var/dy = ((target_loc.y - source_loc.y) * ICON_SIZE_Y) + (target.pixel_y - source.pixel_y) + (p_y - (ICON_SIZE_Y / 2))
+#endif
 
 		angle = ATAN2(dy, dx)
 		return list(angle, p_x, p_y)

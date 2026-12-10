@@ -50,8 +50,18 @@
 
 	var/list/line = list(get_turf(starting_atom))//get_turf(atom) is faster than locate(x, y, z)
 
+#ifdef OPENDREAM_SHUTTLES
+	// OD SHUTTLES (SHUTTLE-10): across a flying shuttle's hull the line is in the start's frame, each place the turf
+	// there in the world (OpenDream's get_offset_world(), locate_world())
+	var/list/od_offset = get_offset_world(starting_atom, ending_atom)
+	var/x_distance = od_offset ? floor(od_offset[1] + 0.5) : ending_atom.x - current_x_step
+	var/y_distance = od_offset ? floor(od_offset[2] + 0.5) : ending_atom.y - current_y_step
+#define GET_LINE_LOCATE locate_world
+#else
 	var/x_distance = ending_atom.x - current_x_step //x distance
 	var/y_distance = ending_atom.y - current_y_step
+#define GET_LINE_LOCATE locate
+#endif
 
 	var/abs_x_distance = abs(x_distance)//Absolute value of x distance
 	var/abs_y_distance = abs(y_distance)
@@ -71,7 +81,7 @@
 				current_y_step += y_distance_sign
 
 			current_x_step += x_distance_sign //Step on in x direction
-			line += locate(current_x_step, current_y_step, starting_z)//Add the turf to the list
+			line += GET_LINE_LOCATE(current_x_step, current_y_step, starting_z)//Add the turf to the list
 	else
 		for(var/distance_counter in 0 to (abs_y_distance - 1))
 			x += abs_x_distance
@@ -81,8 +91,9 @@
 				current_x_step += x_distance_sign
 
 			current_y_step += y_distance_sign
-			line += locate(current_x_step, current_y_step, starting_z)
+			line += GET_LINE_LOCATE(current_x_step, current_y_step, starting_z)
 	return line
+#undef GET_LINE_LOCATE
 
 /**
  * Get a list of turfs in a perimeter given the `center_atom` and `radius`.

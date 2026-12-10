@@ -169,15 +169,23 @@ SUBSYSTEM_DEF(throwing)
 			finalize()
 			return
 
+#ifdef OPENDREAM_SHUTTLES
+		// OD SHUTTLES (SHUTTLE-10): steps cross a flying shuttle's hull at any speed; dirs turn at a change of level
+		od_check_frame()
+#define THROW_STEP get_step_world
+#else
+#define THROW_STEP get_step
+#endif
 		if (dist_travelled <= max(dist_x, dist_y)) //if we haven't reached the target yet we home in on it, otherwise we use the initial direction
-			step = get_step(AM, get_dir(AM, target_turf))
+			step = THROW_STEP(AM, get_dir(AM, target_turf))
 		else
-			step = get_step(AM, init_dir)
+			step = THROW_STEP(AM, init_dir)
 
 		if (!pure_diagonal && !diagonals_first) // not a purely diagonal trajectory and we don't want all diagonal moves to be done first
 			if (diagonal_error >= 0 && max(dist_x,dist_y) - dist_travelled != 1) //we do a step forward unless we're right before the target
-				step = get_step(AM, dx)
+				step = THROW_STEP(AM, dx)
 			diagonal_error += (diagonal_error < 0) ? dist_x/2 : -dist_y
+#undef THROW_STEP
 
 		if (!step) // going off the edge of the map makes get_step return null, don't let things go off the edge
 			finalize()
