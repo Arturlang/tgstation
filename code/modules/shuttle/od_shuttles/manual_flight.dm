@@ -32,7 +32,7 @@
 		return
 	var/obj/docking_port/mobile/port = od_flight_port()
 	if(!port)
-		to_chat(user, span_warning("This console cannot fly its shuttle by hand."))
+		to_chat(user, span_warning("Non-functional shuttle."))
 		return
 	if(!isliving(user) || !user.client || !user.Adjacent(src) || user.incapacitated)
 		return
@@ -44,7 +44,7 @@
 	if(ship.pilot && (ship.pilot.pilot?.focus != ship.pilot || ship.pilot.pilot == user))
 		ship.pilot.stop()
 	if(ship.pilot)
-		to_chat(user, span_warning("[ship.pilot.pilot] flies this shuttle now."))
+		to_chat(user, span_warning("[ship.pilot.pilot] is currently flying the shuttle"))
 		return
 	if(!ship.flying && port.mode != SHUTTLE_IDLE)
 		to_chat(user, span_warning("The shuttle is busy."))
