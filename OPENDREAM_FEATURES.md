@@ -83,6 +83,15 @@ The hard part is that every light system in the code base has to keep working. E
     admin fullbright.
 12. Shuttles: a ship's lights and the station's lights on each other (ties in with "always interact").
 
+Decided:
+- The engine only replaces what fills the lighting plane (the lighting objects). The plane, its filters and all
+  that is drawn on it or relayed to it by the game stay as they are.
+- Two looks from one shader, as a client option in the top-left menu bar: the /tg/ look (one sample per tile
+  corner, today's gradients) is the default; the SS14 look (soft per-pixel shadows) is the other choice. The
+  server's light level per turf is the same for both.
+- Negative light subtracts in a signed buffer and is clamped at zero at the end; the falloff formula and the
+  "scale down over 1, keep the hue" rule are the code base's own.
+
 Suggested order: sources and opacity (1, 9) with `get_lumcount()` (7) first; then fullbright and space (3, 4);
 then emissives and night vision (5, 6); then overlay lights (2); the rest after.
 
