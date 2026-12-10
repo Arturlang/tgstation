@@ -12,6 +12,10 @@
 #define COMSIG_KB_OD_SHUTTLE_BRAKE_DOWN "keybinding_od_shuttle_brake_down"
 #define COMSIG_KB_OD_SHUTTLE_DOCK_DOWN "keybinding_od_shuttle_dock_down"
 #define COMSIG_KB_OD_SHUTTLE_LEAVE_DOWN "keybinding_od_shuttle_leave_down"
+#define COMSIG_KB_OD_SHUTTLE_FORWARD_DOWN "keybinding_od_shuttle_forward_down"
+#define COMSIG_KB_OD_SHUTTLE_BACK_DOWN "keybinding_od_shuttle_back_down"
+#define COMSIG_KB_OD_SHUTTLE_STRAFE_LEFT_DOWN "keybinding_od_shuttle_strafe_left_down"
+#define COMSIG_KB_OD_SHUTTLE_STRAFE_RIGHT_DOWN "keybinding_od_shuttle_strafe_right_down"
 
 /// "z" of a shuttle's own level -> its /datum/od_ship, while it flies
 GLOBAL_LIST_EMPTY(od_ship_levels)

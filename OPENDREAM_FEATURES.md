@@ -13,19 +13,33 @@ when more engine features were planned for it. `od-shuttles` stays as the shuttl
 Code: `code/modules/shuttle/od_shuttles/`. A shuttle undocks, is flown by hand with the movement keys, collides
 with the station and other ships, and docks again. Radio works across the hull.
 
+Boarding (`boarding.dm`, SHUTTLE-4; OpenDream does the places, the game decides what happens to the mob):
+- Walk off and on: a step off the hull of a flying shuttle lands on the station turf at that place; a step from
+  the station (or from space) onto a hull tile goes on board, through any open hole or airlock (walls and shut
+  airlocks block as anywhere). Only while the hull there moves at 2 tiles/s or less (`board_max_speed`; default,
+  not decided). Next to a flying hull a mob in space can push off it.
+- Bump: a moving hull pushes loose things and mobs ahead of it (`bump_movable`); a mob is knocked down over
+  1 tile/s and hurt over 2 tiles/s (defaults, not decided). Nobody is taken on board by a passing wall.
+- Hold on: verbs "Hold onto Hull" / "Let Go of Hull" (IC tab) next to a flying hull, when the hull there is at
+  2 tiles/s or less (`attach_max_speed`; default, not decided). The mob stays outside and goes along with the
+  ship until it moves by itself, lets go, or the ship docks. DM API: `/datum/od_grid` `attach(M)`, `detach(M)`,
+  `attached`, hooks `bump_movable(M, T, speed)` and `carry_movable(M, T)`.
+- Keys: the movement keys thrust and strafe; "Shuttle: thrust forward/back" and "Shuttle: strafe left/right" can
+  be bound as well (unbound by default). Turn, brake, dock and leave use their default keys (Q/E, Space, F, X)
+  when the player's saved keybindings left them unbound because the key was taken.
+
 ## To do
 
 Order: shuttle fixes first, then the two engine features below, then thrusters, then item physics.
 
 ### Shuttles: open problems
-- Leaving and entering a flying shuttle is broken; the shuttle goes invisible for whoever left.
+- "The shuttle goes invisible for whoever left": not reproduced after the boarding work (the ship stays drawn);
+  a player in space without a suit goes cold and the crit vignette blacks the screen round them.
 - From on board, station walls do not block sight.
 - Hover names and reach do not work on things outside the hull.
 - Titanium corner walls show a space turf of their own instead of what is under the ship.
 - The view shifts constantly in flight; a toggle for camera modes is wanted (ship-up / world-up).
-- Strafe has no working key binding.
-- Boarding rules (decided): attach to the hull by choice at low speed; walk on through any open hole or airlock
-  where it makes sense; a mob hit by a moving hull is bumped, not picked up.
+- A mob's facing is not turned when it crosses onto a turned shuttle.
 - Ships and the station should always interact: `view()`, `range()`, `get_dist()`, movement and `in view` checks
   across the hull, so spells, the singularity and its beacons, explosions and projectiles work with no change to
   their code. This is engine work; game code here only has to stop assuming "same z-level".

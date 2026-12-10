@@ -6674,6 +6674,7 @@
 #include "code\modules\shuttle\mobile_port\variants\emergency\emergency_types.dm"
 #include "code\modules\shuttle\mobile_port\variants\emergency\pods.dm"
 #include "code\modules\shuttle\od_shuttles\_od_shuttles.dm"
+#include "code\modules\shuttle\od_shuttles\boarding.dm"
 #include "code\modules\shuttle\od_shuttles\keybindings.dm"
 #include "code\modules\shuttle\od_shuttles\manual_flight.dm"
 #include "code\modules\shuttle\od_shuttles\od_ship.dm"

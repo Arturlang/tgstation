@@ -472,20 +472,6 @@
 		LISTASSERTLEN(A.turfs_by_zlevel, T.z, list())
 		A.turfs_by_zlevel[T.z] += T
 
-/// A thing that leaves the shuttle in flight goes to the station level, where it is over
-/datum/od_ship/proc/drop_off(atom/movable/thing, turf/from)
-	if(!flying || QDELETED(thing) || thing.loc != from)
-		return
-	var/turf/H = grid.get_host_turf(from)
-	if(H)
-		thing.forceMove(H)
-
-/turf/open/space/Entered(atom/movable/arrived, atom/old_loc, list/atom/old_locs)
-	. = ..()
-	var/datum/od_ship/ship = GLOB.od_ship_levels["[z]"]
-	if(ship)
-		INVOKE_ASYNC(ship, TYPE_PROC_REF(/datum/od_ship, drop_off), arrived, src)
-
 /// The console says the departure line, as for a normal jump
 /obj/docking_port/mobile/proc/say_departure()
 	var/obj/machinery/computer/shuttle/console = get_control_console()

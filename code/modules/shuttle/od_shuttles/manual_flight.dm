@@ -61,9 +61,6 @@
 	var/mob/living/pilot
 	var/obj/machinery/computer/shuttle/console
 	var/datum/od_ship/ship
-	var/turn_left = FALSE
-	var/turn_right = FALSE
-	var/brake = FALSE
 	var/atom/movable/screen/text/od_flight_readout/readout
 	var/next_readout = 0
 
@@ -78,15 +75,7 @@
 
 /datum/od_pilot/proc/start()
 	ship.pilot = src
-	pilot.focus = src // Movement keys come here (keyLoop), the mob does not walk
-	RegisterSignal(pilot, COMSIG_KB_OD_SHUTTLE_TURN_LEFT_DOWN, PROC_REF(turn_left_down))
-	RegisterSignal(pilot, DEACTIVATE_KEYBIND(COMSIG_KB_OD_SHUTTLE_TURN_LEFT_DOWN), PROC_REF(turn_left_up))
-	RegisterSignal(pilot, COMSIG_KB_OD_SHUTTLE_TURN_RIGHT_DOWN, PROC_REF(turn_right_down))
-	RegisterSignal(pilot, DEACTIVATE_KEYBIND(COMSIG_KB_OD_SHUTTLE_TURN_RIGHT_DOWN), PROC_REF(turn_right_up))
-	RegisterSignal(pilot, COMSIG_KB_OD_SHUTTLE_BRAKE_DOWN, PROC_REF(brake_down))
-	RegisterSignal(pilot, DEACTIVATE_KEYBIND(COMSIG_KB_OD_SHUTTLE_BRAKE_DOWN), PROC_REF(brake_up))
-	RegisterSignal(pilot, COMSIG_KB_OD_SHUTTLE_DOCK_DOWN, PROC_REF(dock_key))
-	RegisterSignal(pilot, COMSIG_KB_OD_SHUTTLE_LEAVE_DOWN, PROC_REF(leave_key))
+	pilot.focus = src // Keys come here (keyLoop, key_down), the mob does not walk
 	// The bindings that share the default keys do nothing while flying
 	RegisterSignals(pilot, list(COMSIG_KB_MOB_DROPITEM_DOWN, COMSIG_KB_HUMAN_QUICKEQUIP_DOWN, COMSIG_KB_LIVING_HOLDTHROWMODE_DOWN, COMSIG_KB_LIVING_TOGGLE_COMBAT_DOWN, COMSIG_KB_MOB_SWAPHANDSROW_DOWN), PROC_REF(block_key))
 	RegisterSignals(pilot, list(COMSIG_QDELETING, COMSIG_MOB_LOGOUT), PROC_REF(stop))
@@ -104,7 +93,7 @@
 		ship.grid.set_input()
 	if(ship?.pilot == src)
 		ship.pilot = null
-	UnregisterSignal(pilot, list(COMSIG_KB_OD_SHUTTLE_TURN_LEFT_DOWN, DEACTIVATE_KEYBIND(COMSIG_KB_OD_SHUTTLE_TURN_LEFT_DOWN), COMSIG_KB_OD_SHUTTLE_TURN_RIGHT_DOWN, DEACTIVATE_KEYBIND(COMSIG_KB_OD_SHUTTLE_TURN_RIGHT_DOWN), COMSIG_KB_OD_SHUTTLE_BRAKE_DOWN, DEACTIVATE_KEYBIND(COMSIG_KB_OD_SHUTTLE_BRAKE_DOWN), COMSIG_KB_OD_SHUTTLE_DOCK_DOWN, COMSIG_KB_OD_SHUTTLE_LEAVE_DOWN, COMSIG_KB_MOB_DROPITEM_DOWN, COMSIG_KB_HUMAN_QUICKEQUIP_DOWN, COMSIG_KB_LIVING_HOLDTHROWMODE_DOWN, COMSIG_KB_LIVING_TOGGLE_COMBAT_DOWN, COMSIG_KB_MOB_SWAPHANDSROW_DOWN, COMSIG_QDELETING, COMSIG_MOB_LOGOUT))
+	UnregisterSignal(pilot, list(COMSIG_KB_MOB_DROPITEM_DOWN, COMSIG_KB_HUMAN_QUICKEQUIP_DOWN, COMSIG_KB_LIVING_HOLDTHROWMODE_DOWN, COMSIG_KB_LIVING_TOGGLE_COMBAT_DOWN, COMSIG_KB_MOB_SWAPHANDSROW_DOWN, COMSIG_QDELETING, COMSIG_MOB_LOGOUT))
 	if(console)
 		UnregisterSignal(console, COMSIG_QDELETING)
 	if(pilot.focus == src)
@@ -118,43 +107,6 @@
 
 /datum/od_pilot/proc/block_key(datum/source)
 	SIGNAL_HANDLER
-	return COMSIG_KB_ACTIVATED
-
-/datum/od_pilot/proc/turn_left_down(datum/source)
-	SIGNAL_HANDLER
-	turn_left = TRUE
-	return COMSIG_KB_ACTIVATED
-
-/datum/od_pilot/proc/turn_left_up(datum/source)
-	SIGNAL_HANDLER
-	turn_left = FALSE
-
-/datum/od_pilot/proc/turn_right_down(datum/source)
-	SIGNAL_HANDLER
-	turn_right = TRUE
-	return COMSIG_KB_ACTIVATED
-
-/datum/od_pilot/proc/turn_right_up(datum/source)
-	SIGNAL_HANDLER
-	turn_right = FALSE
-
-/datum/od_pilot/proc/brake_down(datum/source)
-	SIGNAL_HANDLER
-	brake = TRUE
-	return COMSIG_KB_ACTIVATED
-
-/datum/od_pilot/proc/brake_up(datum/source)
-	SIGNAL_HANDLER
-	brake = FALSE
-
-/datum/od_pilot/proc/dock_key(datum/source)
-	SIGNAL_HANDLER
-	INVOKE_ASYNC(src, PROC_REF(dock_or_undock))
-	return COMSIG_KB_ACTIVATED
-
-/datum/od_pilot/proc/leave_key(datum/source)
-	SIGNAL_HANDLER
-	INVOKE_ASYNC(src, PROC_REF(stop))
 	return COMSIG_KB_ACTIVATED
 
 /datum/od_pilot/proc/dock_or_undock()
@@ -173,8 +125,12 @@
 
 /datum/od_pilot/key_down(key, client/user, full_key)
 	..()
+	if(full_key in keys_of("od_shuttle_dock"))
+		INVOKE_ASYNC(src, PROC_REF(dock_or_undock))
+	else if(full_key in keys_of("od_shuttle_leave"))
+		INVOKE_ASYNC(src, PROC_REF(stop))
 
-/// Each tick (SSinput): the held movement keys and turn/brake keys go to the shuttle
+/// Each tick (SSinput): the held keys go to the shuttle
 /datum/od_pilot/keyLoop(client/user)
 	if(!pilot || pilot.client != user)
 		return FALSE
@@ -183,17 +139,33 @@
 		return FALSE
 	if(ship.flying && !ship.docking_at)
 		var/dir = user.intended_direction
-		var/forward = ((dir & NORTH) ? 1 : 0) - ((dir & SOUTH) ? 1 : 0)
-		var/strafe = ((dir & EAST) ? 1 : 0) - ((dir & WEST) ? 1 : 0)
-		var/turn = (turn_left ? 1 : 0) - (turn_right ? 1 : 0)
-		ship.grid.set_input(forward, strafe, turn, brake ? 1 : 0)
+		var/forward = ((dir & NORTH) || held(user, "od_shuttle_forward") ? 1 : 0) - ((dir & SOUTH) || held(user, "od_shuttle_back") ? 1 : 0)
+		var/strafe = ((dir & EAST) || held(user, "od_shuttle_strafe_right") ? 1 : 0) - ((dir & WEST) || held(user, "od_shuttle_strafe_left") ? 1 : 0)
+		var/turn = (held(user, "od_shuttle_turn_left") ? 1 : 0) - (held(user, "od_shuttle_turn_right") ? 1 : 0)
+		ship.grid.set_input(forward, strafe, turn, held(user, "od_shuttle_brake") ? 1 : 0)
 	if(world.time >= next_readout)
 		update_readout()
 	return FALSE
 
+/// The keys of a binding: the player's, or the binding's defaults when the player has none (tg leaves a new binding
+/// unbound when its default key is bound to something else)
+/datum/od_pilot/proc/keys_of(binding)
+	var/list/keys = pilot?.client?.prefs?.key_bindings[binding]
+	if(length(keys))
+		return keys
+	var/datum/keybinding/kb = GLOB.keybindings_by_name[binding]
+	return kb ? kb.hotkey_keys - UNBOUND_KEY : list()
+
+/// A key of the binding is held now
+/datum/od_pilot/proc/held(client/user, binding)
+	for(var/key in keys_of(binding))
+		if(user.keys_held[key])
+			return TRUE
+	return FALSE
+
 /// The first key of a binding, for the help line
 /datum/od_pilot/proc/key_of(binding)
-	var/list/keys = pilot?.client?.prefs?.key_bindings[binding]
+	var/list/keys = keys_of(binding)
 	return length(keys) ? keys[1] : "unbound"
 
 /datum/od_pilot/proc/keys_text()
