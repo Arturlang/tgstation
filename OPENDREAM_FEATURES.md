@@ -33,6 +33,12 @@ half shows space loses that space underlay (kept, put back at the dock), and its
 wall half. OpenDream then draws the place under the ship in the open half (station floor or real space) with that
 place's light. Docked, and with the flag off, corners look as on BYOND.
 
+Mouse and reach across the hull (`od_shuttles/od_ship_reach.dm`): OpenDream finds the right atom under the mouse
+on both sides of a flying hull (hover, screentips, clicks, menus, drag) and counts get_dist()/get_dir() between a
+shuttle and the station in station tiles. `/turf/Adjacent()` tests two turfs on different levels as the station
+turfs under them, so a thing next to the hull can be picked up. `in view()` and range checks across the hull are
+not done yet.
+
 ## To do
 
 Order: shuttle fixes first, then the two engine features below, then thrusters, then item physics.
@@ -41,7 +47,7 @@ Order: shuttle fixes first, then the two engine features below, then thrusters, 
 - "The shuttle goes invisible for whoever left": not reproduced after the boarding work (the ship stays drawn);
   a player in space without a suit goes cold and the crit vignette blacks the screen round them.
 - From on board, station walls do not block sight.
-- Hover names and reach do not work on things outside the hull.
+- `in view()`, view(), range() and hearers() do not see across the hull yet (spells, examine of a turf).
 - The view shifts constantly in flight; a toggle for camera modes is wanted (ship-up / world-up).
 - A mob's facing is not turned when it crosses onto a turned shuttle.
 - Ships and the station should always interact: `view()`, `range()`, `get_dist()`, movement and `in view` checks

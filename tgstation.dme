@@ -6679,6 +6679,7 @@
 #include "code\modules\shuttle\od_shuttles\manual_flight.dm"
 #include "code\modules\shuttle\od_shuttles\od_ship.dm"
 #include "code\modules\shuttle\od_shuttles\od_ship_corners.dm"
+#include "code\modules\shuttle\od_shuttles\od_ship_reach.dm"
 #include "code\modules\shuttle\od_shuttles\radio.dm"
 #include "code\modules\shuttle\shuttle_consoles\monastery.dm"
 #include "code\modules\shuttle\shuttle_consoles\navigation_computer.dm"
