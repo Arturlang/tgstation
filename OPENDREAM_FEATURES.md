@@ -36,8 +36,13 @@ place's light. Docked, and with the flag off, corners look as on BYOND.
 Mouse and reach across the hull (`od_shuttles/od_ship_reach.dm`): OpenDream finds the right atom under the mouse
 on both sides of a flying hull (hover, screentips, clicks, menus, drag) and counts get_dist()/get_dir() between a
 shuttle and the station in station tiles. `/turf/Adjacent()` tests two turfs on different levels as the station
-turfs under them, so a thing next to the hull can be picked up. `in view()` and range checks across the hull are
-not done yet.
+turfs under them, so a thing next to the hull can be picked up.
+
+Sight across the hull (`od_shuttles/od_ship_sight.dm`, SHUTTLE-7): OpenDream's view(), oview(), range(), orange(),
+viewers(), hearers() and `in view()` see in world space while a shuttle flies near: station walls hide the station
+from on board, the hull hides the inside from the station, and both levels are listed. The client draws the same.
+get_hearers_in_view() and get_hearers_in_range() ask SSspatial_grid, whose cells are per z-level: near a flying
+shuttle they use view() and range() instead, so speech and other hearing cross the gap.
 
 ## To do
 
@@ -46,13 +51,12 @@ Order: shuttle fixes first, then the two engine features below, then thrusters, 
 ### Shuttles: open problems
 - "The shuttle goes invisible for whoever left": not reproduced after the boarding work (the ship stays drawn);
   a player in space without a suit goes cold and the crit vignette blacks the screen round them.
-- From on board, station walls do not block sight.
-- `in view()`, view(), range() and hearers() do not see across the hull yet (spells, examine of a turf).
 - The view shifts constantly in flight; a toggle for camera modes is wanted (ship-up / world-up).
 - A mob's facing is not turned when it crosses onto a turned shuttle.
-- Ships and the station should always interact: `view()`, `range()`, `get_dist()`, movement and `in view` checks
-  across the hull, so spells, the singularity and its beacons, explosions and projectiles work with no change to
-  their code. This is engine work; game code here only has to stop assuming "same z-level".
+- Ships and the station should always interact: view(), range(), get_dist(), get_dir() and `in view` work across
+  the hull now; still not: get_step() of turfs (can_see(), step lines), pathing, x/y/z and locate() as world
+  places, projectiles and thrown things, explosions, light. This is engine work; game code here only has to stop
+  assuming "same z-level" (SSspatial_grid is one such place).
 - No overmap. Ships fly over the real map.
 - Later: docking auto-align, autopilot and call-home.
 

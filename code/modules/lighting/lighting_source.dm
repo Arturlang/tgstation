@@ -477,6 +477,10 @@ GLOBAL_LIST_EMPTY(lighting_sheets)
 		for(var/turf/T in view(working_range, source_turf))
 			if(IS_OPAQUE_TURF(T))
 				continue
+#ifdef OPENDREAM_SHUTTLES
+			if(T.z != source_turf.z) // OD: view() sees across a flying shuttle's hull; light corners stay on one level
+				continue
+#endif
 			INSERT_CORNERS(corners, T)
 		source_turf.luminosity = oldlum
 		return corners
@@ -484,6 +488,10 @@ GLOBAL_LIST_EMPTY(lighting_sheets)
 	for(var/turf/T in view(working_range, source_turf))
 		if(IS_OPAQUE_TURF(T))
 			continue
+#ifdef OPENDREAM_SHUTTLES
+		if(T.z != source_turf.z)
+			continue
+#endif
 		INSERT_CORNERS(corners, T)
 
 		var/turf/below = GET_TURF_BELOW(T)

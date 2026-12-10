@@ -85,6 +85,11 @@
 	if(!center_turf)
 		return
 
+#ifdef OPENDREAM_SHUTTLES
+	if(view_radius > 0 && od_ship_near(center_turf, view_radius))
+		return od_hearers_in_view(view_radius, center_turf, contents_type)
+#endif
+
 	. = list()
 
 	if(view_radius <= 0)//special case for if only source cares
@@ -133,6 +138,11 @@
 	var/turf/center_turf = get_turf(source)
 	if(!center_turf)
 		return
+
+#ifdef OPENDREAM_SHUTTLES
+	if(range > 0 && od_ship_near(center_turf, range))
+		return od_hearers_in_range(range, center_turf, contents_type)
+#endif
 
 	. = list()
 
