@@ -174,6 +174,13 @@
 #define OPENDREAM_ENGINE_LIGHTING
 #endif
 
+// OD SS14 VISION PER PLAYER (OpenDream only): each player picks in the menu OpenDream > SS14 vision how their own
+// picture hides what walls block: BYOND's rule, or the SS14 rule (straight lines, soft shading). Only the picture:
+// view(), viewers(), hearers() and every sight check follow the server's rule for everyone, so a player whose pick
+// differs can see a tile dark that the game counts as seen, or the reverse (code/modules/mob/od_sight_picture.dm).
+// To remove the pick, delete the next line (the menu entry then shows the server's rule, disabled).
+#define OPENDREAM_SS14_VISION_PER_PLAYER // OD: delete this line to remove the per-player SS14 vision pick
+
 //Additional code for the above flags.
 #ifdef TESTING
 #warn compiling in TESTING mode. testing() debug messages will be visible.
