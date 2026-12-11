@@ -219,4 +219,28 @@ GLOBAL_LIST_EMPTY(od_demo_probes)
 		log_world("OD LUMCOUNT [spot.x],[spot.y],[spot.z] [round(spot.get_lumcount(), 0.0001)] [round(spot.get_static_lumcount(), 0.0001)] [round(od_lumcount(spot), 0.0001)]")
 		count++
 	to_chat(src, span_notice("Logged [count] turfs."))
+
+/// A shuttle that flies for light checks (PERF-11 A): the first mobile port whose id has id_part. Docked: it launches
+/// (call again once it flies). Flying: it moves at vx, vy tiles a second and turns w degrees a second (0 0 0 stops), through
+/// everything (collide off).
+/mob/verb/od_light_ship(id_part as text, vx as num, vy as num, w as num)
+	set name = "OD Light Ship"
+	set category = "OD Light"
+	var/obj/docking_port/mobile/port
+	for(var/obj/docking_port/mobile/candidate as anything in SSshuttle.mobile_docking_ports)
+		if(findtext(candidate.shuttle_id, id_part))
+			port = candidate
+			break
+	if(!port)
+		to_chat(src, span_warning("No shuttle with [id_part] in its id."))
+		return
+	var/datum/od_ship/ship = port.get_od_ship()
+	if(!ship.flying)
+		var/reason = ship.launch(src)
+		log_world("OD LIGHT SHIP [port.shuttle_id] launch: [reason || "ok"]")
+		return
+	// For light checks only: it flies through the station (it starts against its dock)
+	ship.grid.collide = FALSE
+	ship.grid.set_velocity(vx, vy, w)
+	log_world("OD LIGHT SHIP [port.shuttle_id] at [ship.grid.x],[ship.grid.y] angle [ship.grid.angle] ship z [ship.grid.ship_z] host z [ship.grid.host_z]")
 #endif
