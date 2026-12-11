@@ -242,7 +242,9 @@
 
 /// The host turf next to stationary port S that od_grid docks to: the shuttle's port turf lands on S's turf, facing S.dir
 /datum/od_ship/proc/host_port_turf(obj/docking_port/stationary/S)
-	return get_step(S, S.dir)
+	// From S's turf: get_step() of a movable goes onto a flying hull over that place (SHUTTLE-4), so with the shuttle
+	// hovering at its own dock it gave a shuttle turf and can_dock() said "bad port"
+	return get_step(get_turf(S), S.dir)
 
 /// The best port to dock at now: list(port or null, text for the pilot)
 /datum/od_ship/proc/dock_choice()
