@@ -36,7 +36,12 @@
 		// OD SHUTTLES (SHUTTLE-12): a key held through a shuttle's hull edge keeps its world direction; the move's
 		// dir (facing, the push off in space) is the one OpenDream steps in
 		var/turf/od_to = get_step(src, movement_dir)
-		user.Move(od_to, od_step_dir(src, movement_dir))
+		var/od_dir = od_step_dir(src, movement_dir)
+		// A step onto another level (on or off the shuttle): the dir in that level's frame, so the mob faces the way
+		// it goes from the first tick there
+		if(od_to && od_to.z != z)
+			od_dir = od_frame_dir(od_dir, z, od_to.z)
+		user.Move(od_to, od_dir)
 #else
 		user.Move(get_step(src, movement_dir), movement_dir)
 #endif
