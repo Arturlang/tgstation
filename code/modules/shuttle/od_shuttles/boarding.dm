@@ -23,6 +23,12 @@
 /datum/od_grid/tg/carry_movable(atom/movable/M, turf/T)
 	M.abstract_move(T)
 
+/// A moving hull over an anchored thing (it can only be in space or on ground): lattices and catwalks break (the
+/// user: "lattices and catwalks should get destroyed")
+/datum/od_grid/tg/run_over(atom/movable/M, speed)
+	if(istype(M, /obj/structure/lattice) && !QDELETED(M))
+		qdel(M)
+
 /// The flying shuttle whose hull is next to (or at) A's turf, else null. hull: set to that hull turf.
 /proc/od_hull_near(atom/movable/A, list/hull_out)
 	var/turf/here = get_turf(A)

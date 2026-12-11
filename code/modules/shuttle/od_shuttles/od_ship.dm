@@ -51,6 +51,10 @@
 	damping = 0.1
 	dock_time = 1
 	turn_atoms = 0 // tg's shuttleRotate() does it, in on_rotate()
+	// What a hull may fly over (OpenDream SHUTTLE-16; the user: no shuttle over floor tiles, planets and open space
+	// allowed): space, open space and natural planet ground. Built floors and walls stop it. Default, not decided.
+	fly_over = list(/turf/open/space, /turf/open/openspace, /turf/open/lava, /turf/open/chasm, /turf/open/misc/asteroid,
+		/turf/open/misc/ashplanet, /turf/open/misc/snow, /turf/open/misc/ice)
 	var/datum/od_ship/ship
 
 /datum/od_grid/tg/on_rotate(quarter_turns)
