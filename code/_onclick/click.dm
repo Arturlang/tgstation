@@ -427,6 +427,18 @@
 		return
 	var/dx = atom_to_face.x - x
 	var/dy = atom_to_face.y - y
+#ifdef OPENDREAM_SHUTTLES
+	// OD SHUTTLES (SHUTTLE-18): across a flying shuttle's hull x and y are of two frames (shooting from on board at
+	// the station faced any way, often the opposite one): the offset in this mob's frame
+	var/turf/od_here = get_turf(src)
+	var/turf/od_there = get_turf(atom_to_face)
+	if(od_here && od_there && od_here.z != od_there.z)
+		var/list/od_offset = get_offset_world(od_here, od_there)
+		if(!od_offset)
+			return
+		dx = round(od_offset[1], 0.01)
+		dy = round(od_offset[2], 0.01)
+#endif
 	if(!dx && !dy) // Wall items are graphically shifted but on the floor
 		if(atom_to_face.pixel_y > 16)
 			setDir(NORTH)
