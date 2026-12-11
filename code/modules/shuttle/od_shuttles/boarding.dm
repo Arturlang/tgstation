@@ -85,9 +85,11 @@
 
 /// A click on a flying hull from next to it (in space) takes hold
 /mob/living/ClickOn(atom/A, params)
-	if(length(GLOB.od_ship_levels) && isturf(A) && A.z != z)
-		var/datum/od_ship/S = GLOB.od_ship_levels["[A.z]"]
-		if(S?.flying && A.Adjacent(src) && !(src in S.grid.attached) && od_auto_hold(src, S))
+	// The hull: its turf, or a dense thing on it (a window, a shut airlock)
+	var/turf/od_hull = isturf(A) ? A : (A?.density ? get_turf(A) : null)
+	if(length(GLOB.od_ship_levels) && od_hull && od_hull.z != z)
+		var/datum/od_ship/S = GLOB.od_ship_levels["[od_hull.z]"]
+		if(S?.flying && od_hull.Adjacent(src) && !(src in S.grid.attached) && od_auto_hold(src, S))
 			to_chat(src, span_notice("You grab the hull of [S.port]."))
 			return
 	return ..()
