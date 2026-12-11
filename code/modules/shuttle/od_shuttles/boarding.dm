@@ -59,7 +59,8 @@
 	var/list/hull = list()
 	var/datum/od_ship/S = od_hull_near(src, hull)
 	if(S)
-		od_auto_hold(src, S)
+		// Off for now: the hold is by click only. Remove the comment to hold on at a push off the hull.
+		//od_auto_hold(src, S)
 		return hull[1]
 
 /// SHUTTLE-17 (the user: holding on should be automatic): a living mob that floats (no gravity, not buckled, able to
@@ -75,11 +76,14 @@
 	QDEL_NULL(L.drift_handler)
 	return TRUE
 
+/// Called each flight step for a mob next to the hull. Off for now: the hold is by click only.
+/// Remove the comments to hold on when the hull passes by.
 /datum/od_grid/tg/near_hull(mob/M, speed)
-	if(ship)
-		od_auto_hold(M, ship)
+	return
+	//if(ship)
+	//	od_auto_hold(M, ship)
 
-/// A click on a flying hull from next to it (in space) takes hold, if the automatic hold did not
+/// A click on a flying hull from next to it (in space) takes hold
 /mob/living/ClickOn(atom/A, params)
 	if(length(GLOB.od_ship_levels) && isturf(A) && A.z != z)
 		var/datum/od_ship/S = GLOB.od_ship_levels["[A.z]"]
