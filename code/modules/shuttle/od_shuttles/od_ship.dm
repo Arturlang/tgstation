@@ -51,12 +51,23 @@
 	damping = 0.1
 	dock_time = 1
 	turn_atoms = 0 // tg's shuttleRotate() does it, in on_rotate()
-	// What a hull may NOT fly over (OpenDream SHUTTLE-16; the user: "fly over should mainly prevent you from flying
-	// above the station itself, but allow you flying on a planet"): built floors (plating included) and walls, as the
-	// station is made of. Everything else is free: space, open space and any planet ground (/turf/open/misc, lava,
-	// chasm, water, cliff); dense rock still stops it as a wall.
-	no_fly_over = list(/turf/open/floor, /turf/open/indestructible, /turf/closed/wall, /turf/closed/indestructible)
 	var/datum/od_ship/ship
+
+// May a flying hull be over a turf: the turf's od_ship_block (OpenDream SHUTTLE-16; the user: "fly over should mainly
+// prevent you from flying above the station itself, but allow you flying on a planet", "ensure shuttle fly-over
+// possibility is a var or flag on the turf"). 1: built floors (plating included) and walls, as the station is made of.
+// 0: all other turfs: space, open space and any planet ground (/turf/open/misc, lava, chasm, water, cliff); dense rock
+// still stops it as a wall. Set it per turf in a map or at run time; ChangeTurf gives the new type's value.
+/turf
+	od_ship_block = 0
+/turf/open/floor
+	od_ship_block = 1
+/turf/open/indestructible
+	od_ship_block = 1
+/turf/closed/wall
+	od_ship_block = 1
+/turf/closed/indestructible
+	od_ship_block = 1
 
 /datum/od_grid/tg/on_rotate(quarter_turns)
 	ship?.rotate_atoms(quarter_turns)
