@@ -131,7 +131,11 @@ ADMIN_VERB(check_bomb_impacts, R_DEBUG, "Check Bomb Impact", "See what the effec
 
 		if(newmode == "Yes")
 			if(explode != epicenter)
+#ifdef OPENDREAM_SHUTTLES
+				var/our_block = cached_exp_block[GLOB.od_explosion_world ? get_step_towards_world(explode, epicenter) : get_step_towards(explode, epicenter)]
+#else
 				var/our_block = cached_exp_block[get_step_towards(explode, epicenter)]
+#endif
 				block += our_block
 				cached_exp_block[explode] = our_block + explode.explosive_resistance
 			else
@@ -408,6 +412,13 @@ ADMIN_VERB(check_bomb_impacts, R_DEBUG, "Check Bomb Impact", "See what the effec
 	for(var/turf/explode as anything in affected_turfs)
 		var/our_x = explode.x
 		var/our_y = explode.y
+#ifdef OPENDREAM_SHUTTLES
+		// OD SHUTTLES (SHUTTLE-15): a turf of the other level: its place in the epicentre's frame
+		var/list/od_place = GLOB.od_explosion_world ? GLOB.od_explosion_places[explode] : null
+		if(od_place)
+			our_x = od_place[1]
+			our_y = od_place[2]
+#endif
 		var/dist = CHEAP_HYPOTENUSE(our_x, our_y, x0, y0)
 		var/block = 0
 		// Using this pattern, block will flow out from blocking turfs, essentially caching the recursion
@@ -418,7 +429,11 @@ ADMIN_VERB(check_bomb_impacts, R_DEBUG, "Check Bomb Impact", "See what the effec
 			if(explode == epicenter)
 				cached_exp_block[explode] = explode.explosive_resistance
 			else
+#ifdef OPENDREAM_SHUTTLES
+				var/our_block = cached_exp_block[GLOB.od_explosion_world ? get_step_towards_world(explode, epicenter) : get_step_towards(explode, epicenter)]
+#else
 				var/our_block = cached_exp_block[get_step_towards(explode, epicenter)]
+#endif
 				block += our_block
 				cached_exp_block[explode] = our_block + explode.explosive_resistance
 
@@ -532,8 +547,14 @@ ADMIN_VERB(check_bomb_impacts, R_DEBUG, "Check Bomb Impact", "See what the effec
 
 	for(var/mob/listener as anything in GLOB.player_list)
 		var/turf/listener_turf = get_turf(listener)
+#ifdef OPENDREAM_SHUTTLES
+		// OD SHUTTLES (SHUTTLE-15): a flying shuttle and the level under it are one world
+		if(!listener_turf || (listener_turf.z != blast_z && !od_one_world(listener_turf, epicenter)))
+			continue
+#else
 		if(!listener_turf || listener_turf.z != blast_z)
 			continue
+#endif
 
 		var/distance = get_dist(epicenter, listener_turf)
 		if(epicenter == listener_turf)
@@ -662,7 +683,12 @@ ADMIN_VERB(check_bomb_impacts, R_DEBUG, "Check Bomb Impact", "See what the effec
 			var/angle = get_angle(epicenter, candidate)
 			if(ISINRANGE(angle, lower_angle_limit, upper_angle_limit) ^ reverse_angle)
 				outlist += candidate
+#ifdef OPENDREAM_SHUTTLES
+	// OD SHUTTLES (SHUTTLE-15): near a flying shuttle, the turfs at those places in the world
+	return od_world_explosion_turfs(outlist, epicenter, range)
+#else
 	return outlist
+#endif
 
 /datum/controller/subsystem/explosions/fire(resumed = 0)
 	if (!is_exploding())
