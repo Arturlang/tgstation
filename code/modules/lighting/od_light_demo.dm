@@ -275,6 +275,22 @@ GLOBAL_LIST_EMPTY(od_demo_probes)
 			log_world("OD LIGHT BOARD [best.x],[best.y],[best.z]")
 		return
 
+/// The cost of sight where you stand: n calls of view() and of hearers(), the ms a call (world.timeofday steps of
+/// 100 ms: take n so each takes a second or more)
+/mob/verb/od_light_view_cost(n as num)
+	set name = "OD Light View Cost"
+	set category = "OD Light"
+	var/count = 0
+	var/start = REALTIMEOFDAY
+	for(var/i in 1 to n)
+		count += length(view(src))
+	var/view_ms = (REALTIMEOFDAY - start) * 100 / n
+	start = REALTIMEOFDAY
+	for(var/i in 1 to n)
+		count += length(hearers(src))
+	var/hear_ms = (REALTIMEOFDAY - start) * 100 / n
+	log_world("OD LIGHT VIEW COST view [view_ms] ms hearers [hear_ms] ms ([n] calls, [count] atoms)")
+
 /// The SS14 vision mode for everyone (OD's od_sight_rays): on 1, off 0
 /mob/verb/od_light_rays(on as num)
 	set name = "OD Light Rays"
