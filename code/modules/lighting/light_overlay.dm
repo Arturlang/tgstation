@@ -49,6 +49,10 @@
 	var/directional_offset_y
 	/// Cast range for the directional cast (how far away the atom is moved)
 	var/cast_range = 2
+#ifdef OPENDREAM_ENGINE_LIGHTING
+	/// OD: the light's power as set (the engine takes it, not an alpha)
+	var/od_power = 1
+#endif
 
 /datum/light_overlay/New(atom/movable/parent, is_directional, is_beam)
 	. = ..()
@@ -208,6 +212,9 @@
 	set_direction(newdir)
 
 /datum/light_overlay/proc/set_power(new_power)
+#ifdef OPENDREAM_ENGINE_LIGHTING
+	od_power = new_power
+#endif
 	set_alpha = min(230, (abs(new_power) * 120) + 30)
 	hide_from_holder()
 	visible_mask.alpha = set_alpha
@@ -288,9 +295,22 @@
 	update_directional_light(current_holder)
 
 /datum/light_overlay/proc/update_directional_light()
+#ifdef OPENDREAM_ENGINE_LIGHTING
+	// OD: the client casts the light along the holder's dir each frame; only a new cast range is sent
+	if(directional && currently_displaying)
+		od_send()
+	return
+#endif
 	if(!isturf(current_holder?.loc) || !directional || !(overlay_lighting_flags & LIGHTING_ON))
 		return
 	cast_directional_light()
+
+#ifdef OPENDREAM_ENGINE_LIGHTING
+/// OD: the engine draws this light where current_holder is drawn (with its glide), along its dir, stopped by walls.
+/// Keyed by parent: one moving light an atom.
+/datum/light_overlay/proc/od_send()
+	od_set_light(parent, range, od_power, visible_mask.color || "#FFFFFF", 1, 360, NORTH, 0, 0, null, current_holder, TRUE, directional ? cast_range : 0, beam, TRUE)
+#endif
 
 /// Here we append the behavior associated to changing power.
 /datum/light_overlay/proc/cast_directional_light()
@@ -348,9 +368,13 @@
 	if(isnull(current_holder) || !(overlay_lighting_flags & LIGHTING_ON))
 		currently_displaying = FALSE
 		return
+#ifdef OPENDREAM_ENGINE_LIGHTING
+	od_send()
+#else
 	current_holder.underlays += visible_mask
 	if(directional)
 		current_holder.underlays += cone
+#endif
 	currently_displaying = TRUE
 	// These are very intentionally copies so recipients cannot
 	// Accidentially brick lighting overlays by mutating them
@@ -366,9 +390,13 @@
 		return
 	if(isnull(current_holder) || !(overlay_lighting_flags & LIGHTING_ON))
 		return
+#ifdef OPENDREAM_ENGINE_LIGHTING
+	od_set_light(parent, 0, 0)
+#else
 	current_holder.underlays -= visible_mask
 	if(directional)
 		current_holder.underlays -= cone
+#endif
 	currently_displaying = FALSE
 	SEND_SIGNAL(parent, COMSIG_ATOM_OVERLAY_LIGHT_REMOVED, current_holder)
 	SEND_SIGNAL(current_holder, COMSIG_ATOM_HOLDER_OVERLAY_LIGHT_REMOVED, parent)
