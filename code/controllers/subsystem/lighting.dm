@@ -21,6 +21,9 @@ SUBSYSTEM_DEF(lighting)
 
 
 /datum/controller/subsystem/lighting/Initialize()
+#ifdef OPENDREAM_ENGINE_LIGHTING
+	od_light_read_mode()
+#endif
 	if(!initialized)
 		create_all_lighting_objects()
 		initialized = TRUE
@@ -51,6 +54,16 @@ GLOBAL_VAR_INIT(od_light_planes_maxz, 0)
 
 /// OD: the engine draws each level's light on its offset LIGHTING_PLANE, under what tg puts at LIGHTING_PRIMARY_LAYER
 /datum/controller/subsystem/lighting/proc/od_set_light_planes()
+	if(!GLOB.od_light_planes_maxz)
+		// A player with engine lighting on does not see tg's own light objects: lighting objects, overlay light images
+		od_light_hide(LIGHTING_ICON)
+		for(var/overlay_icon in list('icons/effects/light_overlays/light_32.dmi', 'icons/effects/light_overlays/light_64.dmi',
+			'icons/effects/light_overlays/light_96.dmi', 'icons/effects/light_overlays/light_128.dmi',
+			'icons/effects/light_overlays/light_160.dmi', 'icons/effects/light_overlays/light_192.dmi',
+			'icons/effects/light_overlays/light_224.dmi', 'icons/effects/light_overlays/light_256.dmi',
+			'icons/effects/light_overlays/light_288.dmi', 'icons/effects/light_overlays/light_320.dmi',
+			'icons/effects/light_overlays/light_352.dmi', 'icons/effects/light_overlays/light_cone.dmi'))
+			od_light_hide(overlay_icon)
 	GLOB.od_light_planes_maxz = world.maxz
 	od_light_plane(LIGHTING_PLANE, 0.01, INVISIBILITY_LIGHTING)
 	// Moving lights (overlay lights) on the overlay light plane, as their images were

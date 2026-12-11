@@ -34,7 +34,7 @@
 		stack_trace("a lighting object was assigned to a turf that already had a lighting object!")
 
 	affected_turf.lighting_object = src
-#ifdef OPENDREAM_LIGHT_DEMO
+#ifdef OPENDREAM_ENGINE_LIGHTING
 	// Comparison: the engine's light, when drawn over these objects, keeps to the same turfs
 	od_light_tile(affected_turf, TRUE)
 #endif
@@ -53,7 +53,7 @@
 	if (!force && !isnull(affected_turf))
 		return QDEL_HINT_LETMELIVE
 	SSlighting.objects_queue -= src
-#ifdef OPENDREAM_LIGHT_DEMO
+#ifdef OPENDREAM_ENGINE_LIGHTING
 	if(affected_turf)
 		od_light_tile(affected_turf, FALSE)
 #endif
@@ -143,7 +143,7 @@
 	return "[text_ref(src)] (turf: [affected_turf ? "[affected_turf.type] @ [AREACOORD(affected_turf)]" : "null"] needs_update: [needs_update ? "true" : "false"])"
 
 #ifdef OPENDREAM_ENGINE_LIGHTING
-/// OD engine lighting: stands in for a turf's lighting object (turf.lighting_object), so every "has static lighting"
+/// OD engine lighting only (OD_LIGHT_ONLY): stands in for a turf's lighting object (turf.lighting_object), so every "has static lighting"
 /// check stays as it is. Not a movable: nothing is drawn or sent. It marks the turf for the engine's light
 /// (od_light_tile) and turns on starlight next to it, as a lighting object's Initialize does.
 /datum/od_lighting_mark

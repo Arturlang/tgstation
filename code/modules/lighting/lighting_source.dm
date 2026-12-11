@@ -333,14 +333,12 @@ GLOBAL_LIST_EMPTY(lighting_sheets)
 /// This is the define used to calculate falloff.
 /datum/light_source/proc/remove_lum()
 #ifdef OPENDREAM_ENGINE_LIGHTING
-	applied = FALSE
+	// OD: the engine keeps every source beside tg's corners (for players with engine lighting on); engine only: no corners
 	if(source_atom)
 		od_set_light(source_atom, 0, 0)
-	return
-#elif defined(OPENDREAM_LIGHT_DEMO)
-	// Comparison: the engine keeps the same sources beside tg's corners (od_lumcount against get_static_lumcount)
-	if(source_atom)
-		od_set_light(source_atom, 0, 0)
+	if(OD_LIGHT_ONLY)
+		applied = FALSE
+		return
 #endif
 	SETUP_CORNERS_REMOVAL_CACHE(src)
 	applied = FALSE
@@ -536,16 +534,14 @@ GLOBAL_LIST_EMPTY(lighting_sheets)
 		return
 
 #ifdef OPENDREAM_ENGINE_LIGHTING
-	// OD: the engine works out the corners from this (falloff_at_coord, view() of source_turf); offset_x/y are tg's
-	// basis shift, the light's place is the other sign
+	// OD: the engine gets the source too (it works out the same corners: falloff_at_coord, view() of source_turf);
+	// offset_x/y are tg's basis shift, the light's place is the other sign. Engine only: no corners in DM.
 	od_set_light(source_atom, light_range, light_power, rgb(lum_r * 255, lum_g * 255, lum_b * 255), light_height, light_angle, light_dir, -offset_x, -offset_y, source_turf)
-	applied_lum_r = lum_r
-	applied_lum_g = lum_g
-	applied_lum_b = lum_b
-	return
-#elif defined(OPENDREAM_LIGHT_DEMO)
-	// Comparison: the engine keeps the same sources beside tg's corners (no drawing: no od_light_plane)
-	od_set_light(source_atom, light_range, light_power, rgb(lum_r * 255, lum_g * 255, lum_b * 255), light_height, light_angle, light_dir, -offset_x, -offset_y, source_turf)
+	if(OD_LIGHT_ONLY)
+		applied_lum_r = lum_r
+		applied_lum_g = lum_g
+		applied_lum_b = lum_b
+		return
 #endif
 
 	var/list/datum/lighting_corner/corners = impacted_corners()

@@ -162,12 +162,16 @@
 #endif
 // OD SHUTTLES end
 
-// OD ENGINE LIGHTING (OpenDream only, PERF-11): the engine draws static light from the light sources (od_set_light) as
-// the content of the lighting plane, and gives get_lumcount (od_lumcount): no lighting objects, no corner maths in DM.
-// Plane masters, filters, base lighting, overlay lights and emissives stay. Off by default:
-// --define OPENDREAM_ENGINE_LIGHTING
-#if defined(OPENDREAM_ENGINE_LIGHTING) && !defined(OPENDREAM)
-#error OPENDREAM_ENGINE_LIGHTING needs the OpenDream compiler and server (od_set_light, od_lumcount)
+// OD ENGINE LIGHTING (OpenDream only, PERF-11). In every OpenDream build (the compiler's define OPENDREAM): tg's
+// lighting runs as always (lighting objects, corners, overlay light images, get_lumcount), and the engine also gets
+// every light source (od_set_light). Each player picks in the menu OpenDream > Engine lighting (off by default): on,
+// that player's client draws the engine's light (smooth moving lights that walls stop) in place of tg's light objects.
+// The server can make a round engine lighting only (config OD_ENGINE_LIGHTING_ONLY in game_options.txt): no lighting
+// objects, get_lumcount from the engine, every player sees the engine's light (code/modules/lighting/od_engine_lighting.dm).
+// OPENDREAM_ENGINE_LIGHTING is only derived here for the code to test. Opt-out for tests: --define
+// OPENDREAM_NO_ENGINE_LIGHTING (tg's lighting only, as before).
+#if defined(OPENDREAM) && !defined(OPENDREAM_NO_ENGINE_LIGHTING) && !defined(OPENDREAM_ENGINE_LIGHTING)
+#define OPENDREAM_ENGINE_LIGHTING
 #endif
 
 //Additional code for the above flags.

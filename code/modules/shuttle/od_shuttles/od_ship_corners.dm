@@ -42,15 +42,13 @@
 		return
 	underlays += od_flight_underlays
 	od_flight_underlays = null
-#ifndef OPENDREAM_ENGINE_LIGHTING // engine lighting: no lighting object to filter (half lit corners: with ships, step 6)
-	lighting_object?.remove_filter("od_corner")
-#endif
+	if(!OD_LIGHT_ONLY) // engine lighting only: no lighting object to filter
+		lighting_object?.remove_filter("od_corner")
 
 /// The tile's own light covers only the wall half: the open half keeps the light of the place under the ship
 /turf/closed/proc/od_mask_light()
-#ifndef OPENDREAM_ENGINE_LIGHTING
-	lighting_object?.add_filter("od_corner", 1, alpha_mask_filter(icon = icon(icon, icon_state)))
-#endif
+	if(!OD_LIGHT_ONLY)
+		lighting_object?.add_filter("od_corner", 1, alpha_mask_filter(icon = icon(icon, icon_state)))
 
 // A corner smoothed again in flight (a new junction) gets a new underlay: off again, the old one is kept
 /turf/closed/set_smoothed_icon_state(new_junction)

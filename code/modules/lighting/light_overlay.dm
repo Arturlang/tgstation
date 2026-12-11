@@ -52,6 +52,8 @@
 #ifdef OPENDREAM_ENGINE_LIGHTING
 	/// OD: the light's power as set (the engine takes it, not an alpha)
 	var/od_power = 1
+	/// OD: the engine has this light now
+	var/od_sent = FALSE
 #endif
 
 /datum/light_overlay/New(atom/movable/parent, is_directional, is_beam)
@@ -127,6 +129,9 @@
 	refresh_shared_signals()
 
 	if(new_holder == null)
+#ifdef OPENDREAM_ENGINE_LIGHTING
+		od_remove()
+#endif
 		SEND_SIGNAL(src, COMSIG_LIGHT_OVERLAY_UPDATE_HOLDER, old_holder, null)
 		return
 
@@ -245,6 +250,9 @@
 	if(!(overlay_lighting_flags & LIGHTING_ON))
 		return FALSE
 	hide_from_holder()
+#ifdef OPENDREAM_ENGINE_LIGHTING
+	od_remove()
+#endif
 	overlay_lighting_flags &= ~LIGHTING_ON
 	refresh_shared_signals()
 	return TRUE
@@ -296,20 +304,37 @@
 
 /datum/light_overlay/proc/update_directional_light()
 #ifdef OPENDREAM_ENGINE_LIGHTING
-	// OD: the client casts the light along the holder's dir each frame; only a new cast range is sent
-	if(directional && currently_displaying)
-		od_send()
-	return
+	if(OD_LIGHT_ONLY)
+		// OD engine lighting only: the client casts the light along the holder's dir each frame; a new range is sent
+		if(directional && currently_displaying)
+			od_send()
+		return
 #endif
 	if(!isturf(current_holder?.loc) || !directional || !(overlay_lighting_flags & LIGHTING_ON))
 		return
 	cast_directional_light()
 
 #ifdef OPENDREAM_ENGINE_LIGHTING
-/// OD: the engine draws this light where current_holder is drawn (with its glide), along its dir, stopped by walls.
-/// Keyed by parent: one moving light an atom.
+/// OD: the engine draws this light (for players with engine lighting on) where current_holder is drawn (with its
+/// glide), along its dir, stopped by walls. Keyed by parent: one moving light an atom. Sent only when it changed.
 /datum/light_overlay/proc/od_send()
-	od_set_light(parent, range, od_power, visible_mask.color || "#FFFFFF", 1, 360, NORTH, 0, 0, null, current_holder, TRUE, directional ? cast_range : 0, beam, TRUE)
+	var/light_color = visible_mask.color || "#FFFFFF"
+	var/key = "[range]|[od_power]|[light_color]|[REF(current_holder)]|[directional ? cast_range : 0]|[beam]"
+	if(od_sent && key == od_last_sent)
+		return
+	od_sent = TRUE
+	od_last_sent = key
+	od_set_light(parent, range, od_power, light_color, 1, 360, NORTH, 0, 0, null, current_holder, TRUE, directional ? cast_range : 0, beam, TRUE)
+
+/// OD: the engine's copy of this light goes (off, no holder, deleted)
+/datum/light_overlay/proc/od_remove()
+	if(!od_sent)
+		return
+	od_sent = FALSE
+	od_last_sent = null
+	od_set_light(parent, 0, 0)
+
+/datum/light_overlay/var/od_last_sent
 #endif
 
 /// Here we append the behavior associated to changing power.
@@ -370,11 +395,11 @@
 		return
 #ifdef OPENDREAM_ENGINE_LIGHTING
 	od_send()
-#else
-	current_holder.underlays += visible_mask
-	if(directional)
-		current_holder.underlays += cone
 #endif
+	if(!OD_LIGHT_ONLY)
+		current_holder.underlays += visible_mask
+		if(directional)
+			current_holder.underlays += cone
 	currently_displaying = TRUE
 	// These are very intentionally copies so recipients cannot
 	// Accidentially brick lighting overlays by mutating them
@@ -390,12 +415,13 @@
 		return
 	if(isnull(current_holder) || !(overlay_lighting_flags & LIGHTING_ON))
 		return
+	if(!OD_LIGHT_ONLY)
+		current_holder.underlays -= visible_mask
+		if(directional)
+			current_holder.underlays -= cone
 #ifdef OPENDREAM_ENGINE_LIGHTING
-	od_set_light(parent, 0, 0)
-#else
-	current_holder.underlays -= visible_mask
-	if(directional)
-		current_holder.underlays -= cone
+	else
+		od_remove()
 #endif
 	currently_displaying = FALSE
 	SEND_SIGNAL(parent, COMSIG_ATOM_OVERLAY_LIGHT_REMOVED, current_holder)

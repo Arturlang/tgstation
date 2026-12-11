@@ -37,12 +37,16 @@
 /// icon used for lighting shading effects
 #define LIGHTING_ICON 'icons/effects/lighting_object.dmi'
 
-/// Makes the lighting object of a turf. OPENDREAM_ENGINE_LIGHTING: a datum that only marks the turf as lit by the engine.
-/// OD_LIGHTING_OBJECT_DRAWN: a turf's lighting object has an appearance to copy (photos); not with engine lighting
+/// OD_LIGHT_ONLY: this round has engine lighting only (OpenDream, config OD_ENGINE_LIGHTING_ONLY, read once at start):
+/// no lighting objects, no corner maths in DM, get_lumcount from od_lumcount, every player sees the engine's light.
+/// Makes the lighting object of a turf: with engine lighting only, a datum that only marks the turf for the engine.
+/// OD_LIGHTING_OBJECT_DRAWN: a turf's lighting object has an appearance to copy (photos); not with engine lighting only
 #ifdef OPENDREAM_ENGINE_LIGHTING
-#define NEW_LIGHTING_OBJECT(turf) new /datum/od_lighting_mark(turf)
-#define OD_LIGHTING_OBJECT_DRAWN FALSE
+#define OD_LIGHT_ONLY od_light_only()
+#define NEW_LIGHTING_OBJECT(turf) (OD_LIGHT_ONLY ? new /datum/od_lighting_mark(turf) : new /atom/movable/lighting_object(turf))
+#define OD_LIGHTING_OBJECT_DRAWN (!OD_LIGHT_ONLY)
 #else
+#define OD_LIGHT_ONLY FALSE
 #define NEW_LIGHTING_OBJECT(turf) new /atom/movable/lighting_object(turf)
 #define OD_LIGHTING_OBJECT_DRAWN TRUE
 #endif

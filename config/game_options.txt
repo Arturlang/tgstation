@@ -580,3 +580,7 @@ SPY_HARD_REWARD_TC_THRESHOLD 15
 
 ## Minimum time before a heretic can ascend, in minutes
 # MINIMUM_ASCENSION_TIME 3
+
+## OpenDream only: engine lighting only this round (no lighting objects; every player sees the engine light).
+## Off: tg lighting, and each player can pick engine lighting in the menu OpenDream > Engine lighting.
+#OD_ENGINE_LIGHTING_ONLY

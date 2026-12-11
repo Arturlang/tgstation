@@ -59,10 +59,9 @@
 
 /// Returns lumcount from turf lighting
 /turf/proc/get_static_lumcount(minlum = 0, maxlum = 1)
-#ifdef OPENDREAM_ENGINE_LIGHTING
-	// OD: the engine sums the corners from the light sources (the same maths, no corner datums)
-	return (od_lumcount(src) - minlum) / (maxlum - minlum)
-#endif
+	if(OD_LIGHT_ONLY)
+		// OD engine lighting only: the engine sums the corners from the light sources (the same maths, no corner datums)
+		return (od_lumcount(src) - minlum) / (maxlum - minlum)
 	var/totallums = 0
 	var/datum/lighting_corner/L
 	L = lighting_corner_NE
@@ -123,10 +122,9 @@
 	if (!lighting_object)
 		return FALSE
 
-#ifdef OPENDREAM_ENGINE_LIGHTING
-	// OD: no lighting object sets luminosity; lit is any light on a corner (tg: the largest channel over 1e-6)
-	return !(od_lumcount(src) > 0 || get_dynamic_lumcount())
-#endif
+	if(OD_LIGHT_ONLY)
+		// OD engine lighting only: no lighting object sets luminosity; lit is any light on a corner
+		return !(od_lumcount(src) > 0 || get_dynamic_lumcount())
 	return !(luminosity || get_dynamic_lumcount())
 
 
