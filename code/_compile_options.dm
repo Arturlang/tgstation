@@ -155,12 +155,10 @@
 #define FORCE_MAP_DIRECTORY MAP_DIRECTORY_MAPS
 
 // OD SHUTTLES (OpenDream only): shuttles a pilot flies by hand in real time and docks (code/modules/shuttle/od_shuttles).
-// On this branch: on by default with the OpenDream compiler, off on BYOND. To build without it on OpenDream: --define OPENDREAM_NO_SHUTTLES
-#if defined(OPENDREAM) && !defined(OPENDREAM_SHUTTLES) && !defined(OPENDREAM_NO_SHUTTLES)
+// The switch is the OpenDream compiler's own define OPENDREAM: on with it, off on BYOND. OPENDREAM_SHUTTLES is only
+// derived here for the code to test; do not define it yourself. Opt-out for tests: --define OPENDREAM_NO_SHUTTLES
+#if defined(OPENDREAM) && !defined(OPENDREAM_NO_SHUTTLES) && !defined(OPENDREAM_SHUTTLES)
 #define OPENDREAM_SHUTTLES
-#endif
-#if defined(OPENDREAM_SHUTTLES) && !defined(OPENDREAM)
-#error OPENDREAM_SHUTTLES needs the OpenDream compiler and server (it uses /datum/od_grid)
 #endif
 // OD SHUTTLES end
 

@@ -1,9 +1,9 @@
 # OpenDream-only features on this branch
 
-This branch holds /tg/station features that need the OpenDream engine. Each one sits behind a compile flag in
-`code/_compile_options.dm`. The shuttle flag is on by default when the OpenDream compiler builds `tgstation.dme`
-and off on BYOND, so the code base still compiles and runs unchanged there. To build without shuttles on OpenDream:
-`--define OPENDREAM_NO_SHUTTLES`. Other flags are off by default.
+This branch holds /tg/station features that need the OpenDream engine. The one switch is the OpenDream compiler's
+own define `OPENDREAM`: a build with OpenDream has them, a BYOND build has none, so the code base still compiles and
+runs unchanged there. `code/_compile_options.dm` derives an internal macro per feature from it (do not define those
+yourself). Opt-out for tests only: `--define OPENDREAM_NO_SHUTTLES`.
 `od_fly.dme` is the same build with the map forced to MetaStation (the flight was tested on its mining shuttle).
 
 Branch history: this branch was `od-shuttles` (hand-flown shuttles only). It was branched as `od-engine-features`
@@ -11,7 +11,7 @@ when more engine features were planned for it. `od-shuttles` stays as the shuttl
 
 ## Done
 
-### Hand-flown shuttles (`OPENDREAM_SHUTTLES`)
+### Hand-flown shuttles (internal macro `OPENDREAM_SHUTTLES`; opt-out `OPENDREAM_NO_SHUTTLES`)
 Code: `code/modules/shuttle/od_shuttles/`. A shuttle undocks, is flown by hand with the movement keys, collides
 with the station and other ships, and docks again. Radio works across the hull.
 

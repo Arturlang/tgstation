@@ -1,5 +1,4 @@
-// OpenDream only: tgstation with hand-flown shuttles on (branch od-shuttles).
+// OpenDream only: tgstation with hand-flown shuttles (on in every OpenDream build: the compiler's define OPENDREAM).
 // FORCE_MAP: the flight was tested on MetaStation's mining shuttle. Remove the line to use the map of data/next_map.json.
 #define FORCE_MAP "MetaStation"
-#define OPENDREAM_SHUTTLES
 #include "tgstation.dme"
