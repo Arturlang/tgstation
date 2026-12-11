@@ -32,9 +32,9 @@ Boarding (`boarding.dm`, SHUTTLE-4; OpenDream does the places, the game decides 
 - Keys held through the hull edge keep their direction (SHUTTLE-12, OpenDream): holding a key that walks you in
   through an airlock keeps you walking in, at any angle of the ship (before, at 180 degrees it walked you back
   out); a new key or letting go ends it. A mob's facing turns with the frame when it crosses.
-- No shuttle over built floors (SHUTTLE-16): the hull may be over space, open space and planet ground only
-  (`fly_over`: space, openspace, lava, chasm, asteroid, ashplanet, snow, ice; default, not decided); a built floor
-  or wall stops it. Lattices and catwalks it flies over are destroyed (`run_over`). Bump (above) now only happens
+- No shuttle over the station (SHUTTLE-16): built floors (plating too) and walls stop the hull (`no_fly_over`:
+  /turf/open/floor, /turf/closed/wall and the indestructible ones); everything else may be under it: space, open
+  space and any planet ground (/turf/open/misc, lava, chasm, water, cliff); dense rock stops it as a wall. Lattices and catwalks it flies over are destroyed (`run_over`). Bump (above) now only happens
   in space or on planet ground; a thing is never pushed through a wall (it goes along the wall).
 - Sight (SHUTTLE-19, OpenDream): while a shuttle moves its walls hide nothing, and a mob on it sees its whole view
   range; docked or still, walls hide as normal (the user's rule).
