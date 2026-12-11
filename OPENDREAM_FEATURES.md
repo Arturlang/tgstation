@@ -22,10 +22,24 @@ Boarding (`boarding.dm`, SHUTTLE-4; OpenDream does the places, the game decides 
   not decided). Next to a flying hull a mob in space can push off it.
 - Bump: a moving hull pushes loose things and mobs ahead of it (`bump_movable`); a mob is knocked down over
   1 tile/s and hurt over 2 tiles/s (defaults, not decided). Nobody is taken on board by a passing wall.
-- Hold on: verbs "Hold onto Hull" / "Let Go of Hull" (IC tab) next to a flying hull, when the hull there is at
-  2 tiles/s or less (`attach_max_speed`; default, not decided). The mob stays outside and goes along with the
-  ship until it moves by itself, lets go, or the ship docks. DM API: `/datum/od_grid` `attach(M)`, `detach(M)`,
-  `attached`, hooks `bump_movable(M, T, speed)` and `carry_movable(M, T)`.
+- Hold on (automatic, SHUTTLE-17): a floating living mob next to a flying hull that moves at 2 tiles/s or less
+  there (`attach_max_speed`; default, not decided) holds on by itself (when the hull passes it, or when it pushes
+  off the hull in space); a click on the hull from next to it grabs it. It goes along with the ship outside, crawls
+  along the hull with the movement keys (the hold stays on tiles next to the hull), and lets go by moving away or
+  when the ship docks. The verbs "Hold onto Hull" / "Let Go of Hull" are hidden (debug). DM API: `/datum/od_grid`
+  `attach(M)`, `detach(M)`, `attached`, hooks `bump_movable(M, T, speed)`, `carry_movable(M, T)`,
+  `near_hull(M, speed)`, `run_over(M, speed)`.
+- Keys held through the hull edge keep their direction (SHUTTLE-12, OpenDream): holding a key that walks you in
+  through an airlock keeps you walking in, at any angle of the ship (before, at 180 degrees it walked you back
+  out); a new key or letting go ends it. A mob's facing turns with the frame when it crosses.
+- No shuttle over built floors (SHUTTLE-16): the hull may be over space, open space and planet ground only
+  (`fly_over`: space, openspace, lava, chasm, asteroid, ashplanet, snow, ice; default, not decided); a built floor
+  or wall stops it. Lattices and catwalks it flies over are destroyed (`run_over`). Bump (above) now only happens
+  in space or on planet ground; a thing is never pushed through a wall (it goes along the wall).
+- Sight (SHUTTLE-19, OpenDream): while a shuttle moves its walls hide nothing, and a mob on it sees its whole view
+  range; docked or still, walls hide as normal (the user's rule).
+- Facing across the hull (SHUTTLE-18): face_atom() (clicks, guns) uses the offset in the mob's own frame across a
+  flying shuttle's hull (it faced any way, often the opposite).
 - Keys: the movement keys thrust and strafe; "Shuttle: thrust forward/back" and "Shuttle: strafe left/right" can
   be bound as well (unbound by default). Turn, brake, dock and leave use their default keys (Q/E, Space, F, X)
   when the player's saved keybindings left them unbound because the key was taken.
@@ -72,7 +86,8 @@ Order: shuttle fixes first, then the two engine features below, then thrusters, 
 ### Shuttles: open problems
 - "The shuttle goes invisible for whoever left": not reproduced after the boarding work (the ship stays drawn);
   a player in space without a suit goes cold and the crit vignette blacks the screen round them.
-- A mob's facing is not turned when it crosses onto a turned shuttle.
+- A ship that hits something off its centre keeps turning (low turn damping); impact damage to what it hits and to
+  its own hull is not built (SHUTTLE-20).
 - Ships and the station should always interact: view(), range(), get_dist(), get_dir(), `in view`, can_see(),
   get_line(), throws, projectiles and walk_to work across the hull now; still not: x/y/z and plain locate() as
   world places, bounds, sound direction, explosions, light, tg's JPS pathfinder (get_path_to), hitscan tracers. This is engine work; game code here only has to stop

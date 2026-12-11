@@ -32,7 +32,14 @@
 		keybind_face_direction(movement_dir)
 	// Null check cause of the signal above
 	else if(user)
+#ifdef OPENDREAM_SHUTTLES
+		// OD SHUTTLES (SHUTTLE-12): a key held through a shuttle's hull edge keeps its world direction; the move's
+		// dir (facing, the push off in space) is the one OpenDream steps in
+		var/turf/od_to = get_step(src, movement_dir)
+		user.Move(od_to, od_step_dir(src, movement_dir))
+#else
 		user.Move(get_step(src, movement_dir), movement_dir)
+#endif
 		return !!movement_dir //true if there was actually any player input
 
 	return FALSE
