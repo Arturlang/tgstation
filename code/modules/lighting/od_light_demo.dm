@@ -243,4 +243,37 @@ GLOBAL_LIST_EMPTY(od_demo_probes)
 	ship.grid.collide = FALSE
 	ship.grid.set_velocity(vx, vy, w)
 	log_world("OD LIGHT SHIP [port.shuttle_id] at [ship.grid.x],[ship.grid.y] angle [ship.grid.angle] ship z [ship.grid.ship_z] host z [ship.grid.host_z]")
+
+/// The SS14 vision mode for everyone (OD's od_sight_rays): on 1, off 0
+/mob/verb/od_light_rays(on as num)
+	set name = "OD Light Rays"
+	set category = "OD Light"
+	var/before = od_sight_rays(on)
+	log_world("OD LIGHT RAYS [on] (was [before])")
+
+/// To the nth station airlock with open floor on both sides along one axis: 3 tiles from it on one side, facing it
+/mob/verb/od_light_door(n as num)
+	set name = "OD Light Door"
+	set category = "OD Light"
+	var/turf/here = get_turf(src)
+	var/count = 0
+	for(var/obj/machinery/door/airlock/door as anything in SSmachines.get_machines_by_type_and_subtypes(/obj/machinery/door/airlock))
+		var/turf/at = get_turf(door)
+		if(!at || at.z != here.z || !istype(get_area(at), /area/station))
+			continue
+		for(var/dir in list(NORTH, EAST))
+			var/turf/a = get_step(at, dir)
+			var/turf/b = get_step(at, REVERSE_DIR(dir))
+			if(!isfloorturf(a) || !isfloorturf(b) || a.density || b.density)
+				continue
+			var/turf/spot = get_ranged_target_turf(at, REVERSE_DIR(dir), 3)
+			if(!isfloorturf(spot) || spot.is_blocked_turf())
+				continue
+			if(++count < n)
+				continue
+			forceMove(spot)
+			setDir(dir)
+			log_world("OD LIGHT DOOR [at.x],[at.y],[at.z] from [spot.x],[spot.y] dir [dir]")
+			return
+	to_chat(src, span_warning("No such door."))
 #endif
