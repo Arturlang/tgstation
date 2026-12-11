@@ -41,14 +41,30 @@ SUBSYSTEM_DEF(lighting)
 				var/atom/movable/lighting_object/existing_object = area_turf.lighting_object
 				if(!QDELETED(existing_object) && existing_object.affected_turf == area_turf)
 					continue
-				new /atom/movable/lighting_object(area_turf)
+				NEW_LIGHTING_OBJECT(area_turf)
 			CHECK_TICK
 		CHECK_TICK
+
+#ifdef OPENDREAM_ENGINE_LIGHTING
+/// Levels told their lighting plane (od_light_plane with z): the offsets change when levels are added
+GLOBAL_VAR_INIT(od_light_planes_maxz, 0)
+
+/// OD: the engine draws each level's light on its offset LIGHTING_PLANE, under what tg puts at LIGHTING_PRIMARY_LAYER
+/datum/controller/subsystem/lighting/proc/od_set_light_planes()
+	GLOB.od_light_planes_maxz = world.maxz
+	od_light_plane(LIGHTING_PLANE, 0.01, INVISIBILITY_LIGHTING)
+	for(var/z in 1 to world.maxz)
+		od_light_plane(GET_NEW_PLANE(LIGHTING_PLANE, GET_Z_PLANE_OFFSET(z)), 0.01, INVISIBILITY_LIGHTING, z)
+#endif
 
 /datum/controller/subsystem/lighting/fire(resumed, init_tick_checks)
 	MC_SPLIT_TICK_INIT(3)
 	if(!init_tick_checks)
 		MC_SPLIT_TICK
+#ifdef OPENDREAM_ENGINE_LIGHTING
+	if(GLOB.od_light_planes_maxz != world.maxz)
+		od_set_light_planes()
+#endif
 
 	if(!resumed)
 		current_sources = sources_queue

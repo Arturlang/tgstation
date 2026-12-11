@@ -435,11 +435,13 @@
 		if(!QDELETED(source))
 			source.force_update()
 	corner_sources.Cut()
+#ifndef OPENDREAM_ENGINE_LIGHTING // the engine has no lighting objects to update
 	for(var/turf/T as anything in turfs)
 		var/atom/movable/lighting_object/lights = T.lighting_object
 		if(lights && !lights.needs_update)
 			lights.needs_update = TRUE
 			SSlighting.objects_queue += lights
+#endif
 
 /// Where the port was before a hand dock: list(x, y, counterclockwise quarter turns of the dock)
 /datum/od_ship/var/list/dock_from

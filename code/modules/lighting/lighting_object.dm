@@ -133,3 +133,38 @@
 
 /atom/movable/lighting_object/ref_search_details()
 	return "[text_ref(src)] (turf: [affected_turf ? "[affected_turf.type] @ [AREACOORD(affected_turf)]" : "null"] needs_update: [needs_update ? "true" : "false"])"
+
+#ifdef OPENDREAM_ENGINE_LIGHTING
+/// OD engine lighting: stands in for a turf's lighting object (turf.lighting_object), so every "has static lighting"
+/// check stays as it is. Not a movable: nothing is drawn or sent. It marks the turf for the engine's light
+/// (od_light_tile) and turns on starlight next to it, as a lighting object's Initialize does.
+/datum/od_lighting_mark
+	var/turf/affected_turf
+	/// Kept for code that reads a lighting object's var; never set
+	var/needs_update = FALSE
+
+/datum/od_lighting_mark/New(turf/loc)
+	if(!isturf(loc))
+		stack_trace("Lighting mark made in [loc?.type || "nullspace"]")
+		return
+	affected_turf = loc
+	if(affected_turf.lighting_object)
+		qdel(affected_turf.lighting_object, force = TRUE)
+	affected_turf.lighting_object = src
+	od_light_tile(affected_turf, TRUE)
+	for(var/turf/open/space/space_tile in RANGE_TURFS(1, affected_turf))
+		space_tile.enable_starlight()
+
+/datum/od_lighting_mark/Destroy(force)
+	if(!force && !isnull(affected_turf))
+		return QDEL_HINT_LETMELIVE
+	if(affected_turf?.lighting_object == src)
+		affected_turf.lighting_object = null
+		od_light_tile(affected_turf, FALSE)
+	affected_turf = null
+	return ..()
+
+/// No appearance to update: the engine draws the light
+/datum/od_lighting_mark/proc/update()
+	return
+#endif

@@ -39,7 +39,7 @@
 		atoms += new /obj/effect/appearance_clone(newT, T)
 		if(T.loc.icon_state)
 			atoms += new /obj/effect/appearance_clone(newT, T.loc)
-		if(T.lighting_object)
+		if(T.lighting_object && OD_LIGHTING_OBJECT_DRAWN)
 			var/obj/effect/appearance_clone/lighting_overlay = new(newT)
 			lighting_overlay.appearance = T.lighting_object.appearance
 			lighting_overlay.underlays += backdrop
@@ -59,7 +59,7 @@
 		for(var/i in turfs)
 			var/turf/T = i
 			atoms += T
-			if(T.lighting_object)
+			if(T.lighting_object && OD_LIGHTING_OBJECT_DRAWN)
 				var/obj/effect/appearance_clone/lighting_overlay = new(T)
 				lighting_overlay.appearance = T.lighting_object.appearance
 				lighting_overlay.underlays += backdrop

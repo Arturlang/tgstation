@@ -37,6 +37,16 @@
 /// icon used for lighting shading effects
 #define LIGHTING_ICON 'icons/effects/lighting_object.dmi'
 
+/// Makes the lighting object of a turf. OPENDREAM_ENGINE_LIGHTING: a datum that only marks the turf as lit by the engine.
+/// OD_LIGHTING_OBJECT_DRAWN: a turf's lighting object has an appearance to copy (photos); not with engine lighting
+#ifdef OPENDREAM_ENGINE_LIGHTING
+#define NEW_LIGHTING_OBJECT(turf) new /datum/od_lighting_mark(turf)
+#define OD_LIGHTING_OBJECT_DRAWN FALSE
+#else
+#define NEW_LIGHTING_OBJECT(turf) new /atom/movable/lighting_object(turf)
+#define OD_LIGHTING_OBJECT_DRAWN TRUE
+#endif
+
 /// If the max of the lighting lumcounts of each spectrum drops below this, disable luminosity on the lighting objects.
 /// Set to zero to disable soft lighting. Luminosity changes then work if it's lit at all.
 #define LIGHTING_SOFT_THRESHOLD 0
