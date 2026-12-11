@@ -80,6 +80,19 @@ picks one for the session; `is-disabled=true` on both entries locks it. The move
 mode: on board a step north is the shuttle's north, and the pilot's thrust keys are the shuttle's frame (W = bow).
 The flight is smooth also when the server is busy (OpenDream draws it on a clock of server ticks).
 
+### Space drift between tiles (internal macro `OPENDREAM_SPACE_DRIFT`; opt-out `OPENDREAM_NO_SPACE_DRIFT`)
+Code: `code/modules/mob/od_space_drift.dm`, small `#ifdef` hooks in `code/datums/drift_handler.dm` and
+`code/modules/mob/mob_movement.dm` (PHYS-2). Where tg lets a mob drift (space, zero-g rooms), OpenDream moves it
+between tiles (`od_drift`), drawn smooth at any frame rate. tg's rules stay: when a drift starts (newtonian_move),
+an impulse replaces the drift, it stops on Process_Spacemove after each tile (gravity, a wall, lattice or dense thing
+in reach, pulled). Speeds are tg's: a tile each get_loop_delay (force 1 = 2 tiles/s, force 25 = 20 tiles/s), at
+any angle. What changes: a drift stops where the body is (it may rest between tiles; the next step eases it onto the
+grid), and a step during a drift (a push-off, a jetpack key) glides in place of the drift (as tg's loop waits for the
+step's glide), so a held jetpack key moves at walk speed. A mob that steps off a moving shuttle and starts a drift
+keeps the hull's velocity there: it floats beside the shuttle and is not carried. Other movables (items) keep tg's
+move loop for now. DM API (OpenDream): `od_drift(M, vx, vy)`, `od_drift_stop(M)`, `od_drift_info(M)`, hooks
+`od_drift_step(T, dir)`, `od_drift_blocked(T, dir)`, `od_drift_ended()`.
+
 ## To do
 
 Order: shuttle fixes first, then the two engine features below, then thrusters, then item physics.

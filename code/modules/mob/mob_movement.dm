@@ -339,10 +339,20 @@ GAME_VERB_HIDDEN(/client, drop_item, "drop item")
 		if(rebound.last_pushoff == world.time)
 			continue
 		if(continuous_move && !pass_allowed)
+#ifdef OPENDREAM_SPACE_DRIFT
+			// A drift the engine moves has no move loop: its angle is on the handler
+			var/rebound_angle = rebound.drift_handler?.od_engine ? rebound.drift_handler.od_angle : null
+			if(isnull(rebound_angle))
+				var/datum/move_loop/smooth_move/rebound_loop = GLOB.move_manager.processing_on(rebound, SSnewtonian_movement)
+				rebound_angle = rebound_loop?.angle
+			if(moving_direction == get_dir(src, pushover) && !isnull(rebound_angle) && moving_direction == angle2dir(rebound_angle))
+				continue
+#else
 			var/datum/move_loop/smooth_move/rebound_engine = GLOB.move_manager.processing_on(rebound, SSnewtonian_movement)
 			// If you're moving toward it and you're both going the same direction, stop
 			if(moving_direction == get_dir(src, pushover) && rebound_engine && moving_direction == angle2dir(rebound_engine.angle))
 				continue
+#endif
 		else if(!pass_allowed)
 			if(moving_direction == get_dir(src, pushover)) // Can't push "off" of something that you're walking into
 				continue

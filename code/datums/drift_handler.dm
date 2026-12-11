@@ -20,6 +20,11 @@
 	. = ..()
 	src.parent = parent
 	parent.drift_handler = src
+#ifdef OPENDREAM_SPACE_DRIFT
+	if(od_engine_drifts(parent))
+		od_new(inertia_angle, instant, start_delay, drift_force)
+		return
+#endif
 	var/flags = MOVEMENT_LOOP_OUTSIDE_CONTROL
 	if(instant)
 		flags |= MOVEMENT_LOOP_START_INSTANT
@@ -59,6 +64,10 @@
 		SSnewtonian_movement.fire_moveloop(drifting_loop)
 
 /datum/drift_handler/Destroy()
+#ifdef OPENDREAM_SPACE_DRIFT
+	if(od_engine && !QDELETED(parent))
+		od_drift_stop(parent) // Where it is
+#endif
 	if(!QDELETED(drifting_loop))
 		qdel(drifting_loop)
 	drifting_loop = null
@@ -98,6 +107,10 @@
  * Return TRUE if the loop is still valid and should be kept
  */
 /datum/drift_handler/proc/newtonian_impulse(inertia_angle, start_delay, additional_force, controlled_cap = INERTIA_FORCE_CAP, force_loop = TRUE)
+#ifdef OPENDREAM_SPACE_DRIFT
+	if(od_engine)
+		return od_impulse(inertia_angle, additional_force, controlled_cap)
+#endif
 	// We've been told to move in the middle of deletion process, tell parent to create a new handler instead
 	if(!drifting_loop)
 		qdel(src)
