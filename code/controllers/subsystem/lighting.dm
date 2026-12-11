@@ -64,6 +64,8 @@ GLOBAL_VAR_INIT(od_light_planes_maxz, 0)
 			'icons/effects/light_overlays/light_288.dmi', 'icons/effects/light_overlays/light_320.dmi',
 			'icons/effects/light_overlays/light_352.dmi', 'icons/effects/light_overlays/light_cone.dmi'))
 			od_light_hide(overlay_icon)
+		// The engine draws tg's cone round the holder of a directional light (light_overlay.dm's cone underlay)
+		od_light_cone('icons/effects/light_overlays/light_cone.dmi')
 	GLOB.od_light_planes_maxz = world.maxz
 	od_light_plane(LIGHTING_PLANE, 0.01, INVISIBILITY_LIGHTING)
 	// Moving lights (overlay lights) on the overlay light plane, as their images were

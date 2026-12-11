@@ -84,6 +84,114 @@ GLOBAL_LIST_EMPTY(od_demo_lights)
 	forceMove(get_turf(S))
 	log_world("OD LIGHT STAIRS [S.x],[S.y],[S.z] of [length(stairs)]")
 
+/// To a floor turf of the first area whose type path has this text (e.g. "holodeck", "bar")
+/mob/verb/od_light_area(part as text)
+	set name = "OD Light Area"
+	set category = "OD Light"
+	for(var/area/A in GLOB.areas)
+		if(!findtext("[A.type]", part))
+			continue
+		for(var/level in 1 to world.maxz)
+			var/list/turfs = A.get_turfs_by_zlevel(level)
+			// The middle of the area, not its edge
+			for(var/i in 0 to length(turfs) - 1)
+				var/turf/open/floor/spot = turfs[(i + round(length(turfs) / 2)) % length(turfs) + 1]
+				if(!istype(spot) || spot.is_blocked_turf())
+					continue
+				forceMove(spot)
+				log_world("OD LIGHT AREA [A.type] [spot.x],[spot.y],[spot.z] static [A.static_lighting] base [A.base_lighting_alpha]")
+				return
+	to_chat(src, span_warning("No such area."))
+
+/// To a space turf by the station's hull, a wall east of it (starlight, the hull's lit edge)
+/mob/verb/od_light_space_edge(n as num)
+	set name = "OD Light Space Edge"
+	set category = "OD Light"
+	var/turf/here = get_turf(src)
+	var/count = 0
+	for(var/turf/open/space/spot in block(locate(1, 1, here.z), locate(world.maxx, world.maxy, here.z)))
+		var/turf/east = get_step(spot, EAST)
+		if(!iswallturf(east) || !istype(get_area(east), /area/station))
+			continue
+		if(++count >= n)
+			forceMove(spot)
+			log_world("OD LIGHT SPACE [spot.x],[spot.y],[spot.z]")
+			return
+
+/// The power of this area off (its lights go to emergency mode) or on
+/mob/verb/od_light_power(on as num)
+	set name = "OD Light Power"
+	set category = "OD Light"
+	var/area/A = get_area(src)
+	var/obj/machinery/power/apc/apc = A?.apc
+	if(!apc)
+		to_chat(src, span_warning("No APC."))
+		return
+	apc.lighting = on ? APC_CHANNEL_AUTO_ON : APC_CHANNEL_OFF
+	apc.update()
+	log_world("OD LIGHT POWER [A.type] [on]")
+
+/// A light of negative power (takes light away) on this turf, n: power
+/mob/verb/od_light_negative(power as num)
+	set name = "OD Light Negative"
+	set category = "OD Light"
+	var/obj/effect/od_light_probe/probe = new(get_turf(src))
+	probe.set_light(4, power, COLOR_WHITE)
+	GLOB.od_demo_probes += probe
+
+/// Three coloured lights round you (red, green, blue), 0: away
+/mob/verb/od_light_colours(on as num)
+	set name = "OD Light Colours"
+	set category = "OD Light"
+	for(var/obj/effect/od_light_probe/old in GLOB.od_demo_probes)
+		qdel(old)
+	GLOB.od_demo_probes = list()
+	if(!on)
+		return
+	var/turf/here = get_turf(src)
+	var/list/colours = list(COLOR_RED, COLOR_GREEN, COLOR_BLUE)
+	var/list/offsets = list(list(-2, 1), list(2, 1), list(0, -2))
+	for(var/i in 1 to 3)
+		var/turf/spot = locate(here.x + offsets[i][1], here.y + offsets[i][2], here.z)
+		if(!spot)
+			continue
+		var/obj/effect/od_light_probe/probe = new(spot)
+		probe.set_light(4, 1.5, colours[i])
+		GLOB.od_demo_probes += probe
+
+GLOBAL_LIST_EMPTY(od_demo_probes)
+
+/obj/effect/od_light_probe
+	name = "light probe"
+	anchored = TRUE
+	invisibility = INVISIBILITY_ABSTRACT
+	light_system = COMPLEX_LIGHT
+
+/// A lit flashlight on a floor turf by a wall (south of it), you in the dark room behind the wall (north of it): tg's
+/// overlay light shines through the wall into your room, the engine's does not. n: the n-th such place
+/mob/verb/od_light_wall_spot(n as num)
+	set name = "OD Light Wall Spot"
+	set category = "OD Light"
+	var/turf/here = get_turf(src)
+	var/count = 0
+	for(var/turf/open/floor/one in block(locate(1, 1, here.z), locate(world.maxx, world.maxy, here.z)))
+		if(!istype(get_area(one), /area/station) || one.is_blocked_turf())
+			continue
+		var/turf/two = get_step(one, NORTH)
+		var/turf/three = get_step(two, NORTH)
+		if(!iswallturf(two) || !isfloorturf(three) || three.is_blocked_turf() || three.get_lumcount() > 0.2)
+			continue
+		if(++count >= n)
+			for(var/obj/item/flashlight/old in GLOB.od_demo_lights)
+				qdel(old)
+			var/obj/item/flashlight/light = new(one)
+			light.toggle_light()
+			GLOB.od_demo_lights = list(light)
+			forceMove(three)
+			setDir(SOUTH)
+			log_world("OD LIGHT WALL [one.x],[one.y],[one.z]")
+			return
+
 /mob/verb/od_light_goto(tx as num, ty as num, tz as num)
 	set name = "OD Light Goto"
 	set category = "OD Light"
