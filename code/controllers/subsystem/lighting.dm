@@ -53,8 +53,11 @@ GLOBAL_VAR_INIT(od_light_planes_maxz, 0)
 /datum/controller/subsystem/lighting/proc/od_set_light_planes()
 	GLOB.od_light_planes_maxz = world.maxz
 	od_light_plane(LIGHTING_PLANE, 0.01, INVISIBILITY_LIGHTING)
+	// Moving lights (overlay lights) on the overlay light plane, as their images were
+	od_light_plane(O_LIGHTING_VISUAL_PLANE, 0, 0, null, TRUE)
 	for(var/z in 1 to world.maxz)
 		od_light_plane(GET_NEW_PLANE(LIGHTING_PLANE, GET_Z_PLANE_OFFSET(z)), 0.01, INVISIBILITY_LIGHTING, z)
+		od_light_plane(GET_NEW_PLANE(O_LIGHTING_VISUAL_PLANE, GET_Z_PLANE_OFFSET(z)), 0, 0, z, TRUE)
 #endif
 
 /datum/controller/subsystem/lighting/fire(resumed, init_tick_checks)
