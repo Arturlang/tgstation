@@ -181,6 +181,15 @@
 // To remove the pick, delete the next line (the menu entry then shows the server's rule, disabled).
 #define OPENDREAM_SS14_VISION_PER_PLAYER // OD: delete this line to remove the per-player SS14 vision pick
 
+// OD SPACE DRIFT (OpenDream only, PHYS-2). In every OpenDream build (the compiler's define OPENDREAM): a mob that tg lets
+// drift (space, zero-g rooms) is moved by the engine between tiles (od_drift), at tg's speeds, smooth at any frame
+// rate, and stops where it is (code/modules/mob/od_space_drift.dm). tg still decides when a drift starts, changes and
+// ends. OPENDREAM_SPACE_DRIFT is only derived here for the code to test. Opt-out for tests: --define
+// OPENDREAM_NO_SPACE_DRIFT (tg's move loop, whole tiles, as before).
+#if defined(OPENDREAM) && !defined(OPENDREAM_NO_SPACE_DRIFT) && !defined(OPENDREAM_SPACE_DRIFT)
+#define OPENDREAM_SPACE_DRIFT
+#endif
+
 //Additional code for the above flags.
 #ifdef TESTING
 #warn compiling in TESTING mode. testing() debug messages will be visible.
