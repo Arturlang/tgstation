@@ -27,6 +27,8 @@
 	var/od_last_z = 0
 
 /datum/thrownthing/proc/od_check_frame()
+	if(QDELETED(thrownthing)) // Gone during the throw (an explosion)
+		return
 	var/z = thrownthing.z
 	if(!od_last_z || od_last_z == z)
 		od_last_z = z
