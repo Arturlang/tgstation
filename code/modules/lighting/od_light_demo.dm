@@ -244,6 +244,37 @@ GLOBAL_LIST_EMPTY(od_demo_probes)
 	ship.grid.set_velocity(vx, vy, w)
 	log_world("OD LIGHT SHIP [port.shuttle_id] at [ship.grid.x],[ship.grid.y] angle [ship.grid.angle] ship z [ship.grid.ship_z] host z [ship.grid.host_z]")
 
+/// Onto the floor of the shuttle (id has id_part) nearest the middle of its turfs
+/mob/verb/od_light_board(id_part as text)
+	set name = "OD Light Board"
+	set category = "OD Light"
+	for(var/obj/docking_port/mobile/port as anything in SSshuttle.mobile_docking_ports)
+		if(!findtext(port.shuttle_id, id_part))
+			continue
+		var/list/turfs = port.get_od_ship().ship_turfs()
+		if(!length(turfs))
+			return
+		var/sx = 0
+		var/sy = 0
+		for(var/turf/T as anything in turfs)
+			sx += T.x
+			sy += T.y
+		sx /= length(turfs)
+		sy /= length(turfs)
+		var/turf/best
+		var/best_d = INFINITY
+		for(var/turf/open/floor/T in turfs)
+			if(T.is_blocked_turf())
+				continue
+			var/d = (T.x - sx) ** 2 + (T.y - sy) ** 2
+			if(d < best_d)
+				best_d = d
+				best = T
+		if(best)
+			forceMove(best)
+			log_world("OD LIGHT BOARD [best.x],[best.y],[best.z]")
+		return
+
 /// The SS14 vision mode for everyone (OD's od_sight_rays): on 1, off 0
 /mob/verb/od_light_rays(on as num)
 	set name = "OD Light Rays"
