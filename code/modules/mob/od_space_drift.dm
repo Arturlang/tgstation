@@ -7,12 +7,12 @@
 // 10 / delay tiles a second, any angle), drawn between tiles, smooth at any frame rate. A stop is where the body is
 // (it may rest between tiles; a step eases it back onto the grid). A step by other code during a drift (a push-off,
 // a jetpack key) glides in place of the drift, as tg's loop waits for a step's glide.
-// Stage 2: mobs only; other movables keep tg's move loop (od_engine_drifts).
+// Mobs and items; other movables (structures, effects) keep tg's move loop.
 #ifdef OPENDREAM_SPACE_DRIFT
 
 /// Things whose drift the engine moves
 /proc/od_engine_drifts(atom/movable/A)
-	return ismob(A)
+	return ismob(A) || isitem(A)
 
 /datum/drift_handler
 	/// The engine moves this drift (od_drift), not a move loop
