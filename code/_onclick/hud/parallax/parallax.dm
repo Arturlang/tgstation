@@ -130,6 +130,14 @@
 	//Doing it this way prevents parallax layers from "jumping" when you change Z-Levels.
 	var/offset_x = viewing_from.x - current_turf.x
 	var/offset_y = viewing_from.y - current_turf.y
+#ifdef OPENDREAM_SHUTTLES
+	// OD SHUTTLES (SHUTTLE-11): parallax offsets are world terms; a step on a turned flying shuttle turns into them
+	var/od_a = od_frame_angle(viewing_from.z)
+	if(od_a && (offset_x || offset_y))
+		var/od_x = offset_x
+		offset_x = od_x * cos(od_a) - offset_y * sin(od_a)
+		offset_y = od_x * sin(od_a) + offset_y * cos(od_a)
+#endif
 
 	var/glide_rate = round(ICON_SIZE_ALL / perspective.glide_size * world.tick_lag, world.tick_lag)
 	current_turf = viewing_from

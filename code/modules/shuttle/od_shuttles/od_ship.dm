@@ -190,6 +190,7 @@
 		return
 	GLOB.od_ship_levels["[grid.ship_z]"] = src
 	flying = TRUE
+	od_parallax_loop()
 	port.mode = SHUTTLE_OD_MANUAL
 	port.timer = 0
 	port.destination = null
