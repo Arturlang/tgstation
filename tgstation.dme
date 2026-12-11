@@ -6681,6 +6681,7 @@
 #include "code\modules\shuttle\od_shuttles\od_ship_camera.dm"
 #include "code\modules\shuttle\od_shuttles\od_ship_corners.dm"
 #include "code\modules\shuttle\od_shuttles\od_ship_lines.dm"
+#include "code\modules\shuttle\od_shuttles\od_ship_parallax.dm"
 #include "code\modules\shuttle\od_shuttles\od_ship_reach.dm"
 #include "code\modules\shuttle\od_shuttles\od_ship_sight.dm"
 #include "code\modules\shuttle\od_shuttles\radio.dm"
