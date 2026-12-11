@@ -158,7 +158,7 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 			// Should have a lighting object if we never had one
 			// New turf init could have ALSO created a lighting object so we have to double check
 			else if(!lighting_object)
-				new /atom/movable/lighting_object(src)
+				NEW_LIGHTING_OBJECT(src)
 		else if (old_lighting_object)
 			qdel(old_lighting_object, force = TRUE)
 

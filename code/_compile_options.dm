@@ -164,6 +164,14 @@
 #endif
 // OD SHUTTLES end
 
+// OD ENGINE LIGHTING (OpenDream only, PERF-11): the engine draws static light from the light sources (od_set_light) as
+// the content of the lighting plane, and gives get_lumcount (od_lumcount): no lighting objects, no corner maths in DM.
+// Plane masters, filters, base lighting, overlay lights and emissives stay. Off by default:
+// --define OPENDREAM_ENGINE_LIGHTING
+#if defined(OPENDREAM_ENGINE_LIGHTING) && !defined(OPENDREAM)
+#error OPENDREAM_ENGINE_LIGHTING needs the OpenDream compiler and server (od_set_light, od_lumcount)
+#endif
+
 //Additional code for the above flags.
 #ifdef TESTING
 #warn compiling in TESTING mode. testing() debug messages will be visible.
