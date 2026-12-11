@@ -337,6 +337,10 @@ GLOBAL_LIST_EMPTY(lighting_sheets)
 	if(source_atom)
 		od_set_light(source_atom, 0, 0)
 	return
+#elif defined(OPENDREAM_LIGHT_DEMO)
+	// Comparison: the engine keeps the same sources beside tg's corners (od_lumcount against get_static_lumcount)
+	if(source_atom)
+		od_set_light(source_atom, 0, 0)
 #endif
 	SETUP_CORNERS_REMOVAL_CACHE(src)
 	applied = FALSE
@@ -539,6 +543,9 @@ GLOBAL_LIST_EMPTY(lighting_sheets)
 	applied_lum_g = lum_g
 	applied_lum_b = lum_b
 	return
+#elif defined(OPENDREAM_LIGHT_DEMO)
+	// Comparison: the engine keeps the same sources beside tg's corners (no drawing: no od_light_plane)
+	od_set_light(source_atom, light_range, light_power, rgb(lum_r * 255, lum_g * 255, lum_b * 255), light_height, light_angle, light_dir, -offset_x, -offset_y, source_turf)
 #endif
 
 	var/list/datum/lighting_corner/corners = impacted_corners()

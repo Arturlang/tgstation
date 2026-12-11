@@ -34,6 +34,10 @@
 		stack_trace("a lighting object was assigned to a turf that already had a lighting object!")
 
 	affected_turf.lighting_object = src
+#ifdef OPENDREAM_LIGHT_DEMO
+	// Comparison: the engine's light, when drawn over these objects, keeps to the same turfs
+	od_light_tile(affected_turf, TRUE)
+#endif
 	// Default to fullbright, so things can "see" if they use view() before we update
 	affected_turf.luminosity = 1
 
@@ -49,6 +53,10 @@
 	if (!force && !isnull(affected_turf))
 		return QDEL_HINT_LETMELIVE
 	SSlighting.objects_queue -= src
+#ifdef OPENDREAM_LIGHT_DEMO
+	if(affected_turf)
+		od_light_tile(affected_turf, FALSE)
+#endif
 	affected_turf?.lighting_object = null
 	affected_turf?.luminosity = 1
 	affected_turf = null

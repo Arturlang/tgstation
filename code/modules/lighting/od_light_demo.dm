@@ -43,6 +43,18 @@
 	lighting_color_cutoffs = list(red, green, blue)
 	sync_lighting_plane_cutoff()
 
+// Built without engine lighting: draw the engine's light (the same sources) over tg's lighting objects, or stop
+/mob/verb/od_light_engine_draw(on as num)
+	set name = "OD Light Engine Draw"
+	set category = "OD Light"
+	if(!on)
+		od_light_plane(null, 0)
+		return
+	// Over the lighting objects (layer z * 0.01), under the base lighting overlays
+	od_light_plane(LIGHTING_PLANE, 1, INVISIBILITY_LIGHTING)
+	for(var/lz in 1 to world.maxz)
+		od_light_plane(GET_NEW_PLANE(LIGHTING_PLANE, GET_Z_PLANE_OFFSET(lz)), 1, INVISIBILITY_LIGHTING, lz)
+
 /mob/verb/od_light_lumcount()
 	set name = "OD Light Lumcount"
 	set category = "OD Light"
@@ -53,7 +65,7 @@
 	for(var/turf/open/floor/spot in block(locate(1, 1, here.z), locate(world.maxx, world.maxy, here.z)))
 		if((spot.x + spot.y * 3) % 5)
 			continue
-		log_world("OD LUMCOUNT [spot.x],[spot.y],[spot.z] [round(spot.get_lumcount(), 0.0001)] [round(spot.get_static_lumcount(), 0.0001)]")
+		log_world("OD LUMCOUNT [spot.x],[spot.y],[spot.z] [round(spot.get_lumcount(), 0.0001)] [round(spot.get_static_lumcount(), 0.0001)] [round(od_lumcount(spot), 0.0001)]")
 		count++
 	to_chat(src, span_notice("Logged [count] turfs."))
 #endif
