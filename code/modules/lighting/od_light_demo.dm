@@ -47,6 +47,43 @@ GLOBAL_LIST_EMPTY(od_demo_lights)
 	forceMove(pick(spots))
 	log_world("OD LIGHT AT [x],[y],[z]")
 
+/// Multi-z: to a lit turf of a level under an open turf of the level above (n: the n-th such spot, by x then y)
+/mob/verb/od_light_hole(n as num)
+	set name = "OD Light Hole"
+	set category = "OD Light"
+	var/list/spots = list()
+	for(var/z in 1 to world.maxz)
+		if(!GET_LOWEST_STACK_OFFSET(z))
+			continue
+		var/turf/corner = locate(1, 1, z)
+		var/turf/up_corner = GET_TURF_ABOVE(corner)
+		if(!up_corner)
+			continue
+		for(var/turf/open/floor/spot in block(locate(1, 1, z), locate(world.maxx, world.maxy, z)))
+			var/turf/up = locate(spot.x, spot.y, up_corner.z)
+			if(up && istransparentturf(up) && spot.get_lumcount() > 0.1)
+				spots += spot
+	if(!length(spots))
+		to_chat(src, span_warning("No lit turf under an open turf."))
+		return
+	var/turf/spot = spots[clamp(n, 1, length(spots))]
+	forceMove(spot)
+	log_world("OD LIGHT HOLE [spot.x],[spot.y],[spot.z] of [length(spots)]")
+
+/// Multi-z: to the n-th stairs
+/mob/verb/od_light_stairs(n as num)
+	set name = "OD Light Stairs"
+	set category = "OD Light"
+	var/list/stairs = list()
+	for(var/obj/structure/stairs/S in world)
+		stairs += S
+	if(!length(stairs))
+		to_chat(src, span_warning("No stairs."))
+		return
+	var/obj/structure/stairs/S = stairs[clamp(n, 1, length(stairs))]
+	forceMove(get_turf(S))
+	log_world("OD LIGHT STAIRS [S.x],[S.y],[S.z] of [length(stairs)]")
+
 /mob/verb/od_light_goto(tx as num, ty as num, tz as num)
 	set name = "OD Light Goto"
 	set category = "OD Light"

@@ -255,6 +255,9 @@ SUBSYSTEM_DEF(mapping)
 	multiz_levels[z_level] = new /list(LARGEST_Z_LEVEL_INDEX)
 	multiz_levels[z_level][Z_LEVEL_UP] = !!z_above
 	multiz_levels[z_level][Z_LEVEL_DOWN] = !!z_below
+#ifdef OPENDREAM_ENGINE_LIGHTING
+	od_light_zlink(z_level, !!z_below) // OD: light passes down through open turfs (tg's multiz light)
+#endif
 
 /datum/controller/subsystem/mapping/proc/calculate_z_level_gravity(z_level_number)
 	if(!isnum(z_level_number) || z_level_number < 1)

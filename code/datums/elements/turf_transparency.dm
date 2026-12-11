@@ -185,6 +185,9 @@ GLOBAL_LIST_EMPTY(pillars_by_z)
 
 	RegisterSignal(target, COMSIG_TURF_MULTIZ_DEL, PROC_REF(on_multiz_turf_del))
 	RegisterSignal(target, COMSIG_TURF_MULTIZ_NEW, PROC_REF(on_multiz_turf_new))
+#ifdef OPENDREAM_ENGINE_LIGHTING
+	od_light_zopen(our_turf, TRUE) // OD: the engine's light passes here (istransparentturf)
+#endif
 
 	if(!mapload)
 		update_multi_z(our_turf)
@@ -193,6 +196,9 @@ GLOBAL_LIST_EMPTY(pillars_by_z)
 	. = ..()
 	var/turf/our_turf = source
 	clear_multiz(our_turf)
+#ifdef OPENDREAM_ENGINE_LIGHTING
+	od_light_zopen(our_turf, FALSE)
+#endif
 
 	UnregisterSignal(our_turf, list(COMSIG_TURF_MULTIZ_NEW, COMSIG_TURF_MULTIZ_DEL))
 
