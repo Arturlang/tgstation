@@ -51,18 +51,48 @@
 		return
 	return !!od_hull_near(src)
 
-/// Mobs push off a backup atom; a hull turf next to them is one
+/// Mobs push off a backup atom; a hull turf next to them is one (and a floating mob holds on to it: SHUTTLE-17)
 /mob/get_spacemove_backup(moving_direction, continuous_move, include_floors = FALSE)
 	. = ..()
 	if(. || !length(GLOB.od_ship_levels))
 		return
 	var/list/hull = list()
-	if(od_hull_near(src, hull))
+	var/datum/od_ship/S = od_hull_near(src, hull)
+	if(S)
+		od_auto_hold(src, S)
 		return hull[1]
 
+/// SHUTTLE-17 (the user: holding on should be automatic): a living mob that floats (no gravity, not buckled, able to
+/// act) next to a slow hull holds on by itself; OpenDream carries it, keeps the hold while it crawls along the hull
+/// and lets go when it moves away (it then drifts by tg's own rules; the ship's speed is not added: default)
+/proc/od_auto_hold(mob/living/L, datum/od_ship/S)
+	if(!istype(L) || !S?.grid || L.buckled || L.incapacitated || L.has_gravity())
+		return FALSE
+	if(L in S.grid.attached)
+		return TRUE
+	if(!S.grid.attach(L))
+		return FALSE
+	QDEL_NULL(L.drift_handler)
+	return TRUE
+
+/datum/od_grid/tg/near_hull(mob/M, speed)
+	if(ship)
+		od_auto_hold(M, ship)
+
+/// A click on a flying hull from next to it (in space) takes hold, if the automatic hold did not
+/mob/living/ClickOn(atom/A, params)
+	if(length(GLOB.od_ship_levels) && isturf(A) && A.z != z)
+		var/datum/od_ship/S = GLOB.od_ship_levels["[A.z]"]
+		if(S?.flying && A.Adjacent(src) && !(src in S.grid.attached) && od_auto_hold(src, S))
+			to_chat(src, span_notice("You grab the hull of [S.port]."))
+			return
+	return ..()
+
+// The verbs stay for debugging, hidden (the hold is automatic now)
 /mob/living/verb/od_hold_hull()
 	set name = "Hold onto Hull"
 	set category = "IC"
+	set hidden = TRUE
 	var/datum/od_ship/S = od_hull_near(src)
 	if(!S || incapacitated)
 		to_chat(src, span_warning("There is no shuttle hull in reach."))
@@ -76,6 +106,7 @@
 /mob/living/verb/od_let_go_hull()
 	set name = "Let Go of Hull"
 	set category = "IC"
+	set hidden = TRUE
 	for(var/key in GLOB.od_ship_levels)
 		var/datum/od_ship/S = GLOB.od_ship_levels[key]
 		if(S.grid?.detach(src))
