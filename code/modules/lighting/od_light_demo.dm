@@ -12,6 +12,24 @@
 	holder.put_in_hands(light)
 	light.toggle_light(holder)
 
+/// n lit flashlights on the floor round you (moving lights in view, for costs), 0 takes them away
+/mob/verb/od_light_spawn(n as num)
+	set name = "OD Light Spawn"
+	set category = "OD Light"
+	for(var/obj/item/flashlight/old in GLOB.od_demo_lights)
+		qdel(old)
+	GLOB.od_demo_lights = list()
+	var/turf/here = get_turf(src)
+	var/list/spots = list()
+	for(var/turf/open/floor/spot in range(4, here))
+		spots += spot
+	for(var/i in 1 to min(n, length(spots)))
+		var/obj/item/flashlight/light = new(pick_n_take(spots))
+		light.toggle_light()
+		GLOB.od_demo_lights += light
+
+GLOBAL_LIST_EMPTY(od_demo_lights)
+
 /mob/verb/od_light_dark_spot()
 	set name = "OD Light Dark Spot"
 	set category = "OD Light"
