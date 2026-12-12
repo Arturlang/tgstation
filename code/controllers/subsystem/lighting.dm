@@ -66,11 +66,14 @@ GLOBAL_VAR_INIT(od_light_planes_maxz, 0)
 			od_light_hide(overlay_icon)
 		// The engine draws tg's cone round the holder of a directional light (light_overlay.dm's cone underlay)
 		od_light_cone('icons/effects/light_overlays/light_cone.dmi')
-	GLOB.od_light_planes_maxz = world.maxz
+	// A level being added is in world.maxz before SSmapping has its plane offset (add_new_zlevel): only the levels
+	// SSmapping knows; the rest at a later fire (maxz differs then)
+	var/known = min(world.maxz, length(SSmapping.z_level_to_plane_offset))
+	GLOB.od_light_planes_maxz = known
 	od_light_plane(LIGHTING_PLANE, 0.01, INVISIBILITY_LIGHTING)
 	// Moving lights (overlay lights) on the overlay light plane, as their images were
 	od_light_plane(O_LIGHTING_VISUAL_PLANE, 0, 0, null, TRUE)
-	for(var/z in 1 to world.maxz)
+	for(var/z in 1 to known)
 		od_light_plane(GET_NEW_PLANE(LIGHTING_PLANE, GET_Z_PLANE_OFFSET(z)), 0.01, INVISIBILITY_LIGHTING, z)
 		od_light_plane(GET_NEW_PLANE(O_LIGHTING_VISUAL_PLANE, GET_Z_PLANE_OFFSET(z)), 0, 0, z, TRUE)
 #endif
