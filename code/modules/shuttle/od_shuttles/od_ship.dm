@@ -51,6 +51,9 @@
 	damping = 0.1
 	dock_time = 1
 	turn_atoms = 0 // tg's shuttleRotate() does it, in on_rotate()
+#ifndef OPENDREAM_NO_HOLD_ON_GRID
+	hold_on_grid = TRUE // A hold puts the mob on the ship's grid beside the hull (turned and carried with it)
+#endif
 	var/datum/od_ship/ship
 
 // May a flying hull be over a turf: the turf's od_ship_block (OpenDream SHUTTLE-16; the user: "fly over should mainly
