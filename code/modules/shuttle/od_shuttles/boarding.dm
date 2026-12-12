@@ -23,20 +23,36 @@
 /datum/od_grid/tg/carry_movable(atom/movable/M, turf/T)
 	M.abstract_move(T)
 
+/// A holder let go (detach, dock, knocked off): tg's drift at the hull's velocity, so tg's rules stop it (a wall or
+/// lattice in reach, gravity) and a jetpack's keys and stabilisers act on it
+/datum/od_grid/tg/let_go(atom/movable/M)
+	if(QDELETED(M) || M.drift_handler || !od_engine_drifts(M))
+		return
+	if(M.Process_Spacemove(0, continuous_move = TRUE))
+		od_drift_stop(M)
+		return
+	var/list/info = od_drift_info(M)
+	if(!info || (!info[1] && !info[2]))
+		return
+	new /datum/drift_handler/od_carry(M, od_vector_angle(info[1], info[2]), TRUE)
+
 /// A moving hull over an anchored thing (it can only be in space or on ground): lattices and catwalks break (the
 /// user: "lattices and catwalks should get destroyed")
 /datum/od_grid/tg/run_over(atom/movable/M, speed)
 	if(istype(M, /obj/structure/lattice) && !QDELETED(M))
 		qdel(M)
 
-/// The flying shuttle whose hull is next to (or at) A's turf, else null. hull: set to that hull turf.
-/proc/od_hull_near(atom/movable/A, list/hull_out)
+/// The flying shuttle whose hull is next to (or at) A's turf, else null. hull: set to that hull turf. still_only: a
+/// moving or turning hull does not count (a drift beside it does not stop on it: it would be left behind)
+/proc/od_hull_near(atom/movable/A, list/hull_out, still_only = FALSE)
 	var/turf/here = get_turf(A)
 	if(!here)
 		return null
 	for(var/key in GLOB.od_ship_levels)
 		var/datum/od_ship/S = GLOB.od_ship_levels[key]
 		if(!S.flying || S.grid?.host_z != here.z)
+			continue
+		if(still_only && (S.grid.speed > 0.1 || abs(S.grid.angular_velocity) > 0.5))
 			continue
 		for(var/turf/T in range(1, here))
 			var/turf/hull = S.grid.get_ship_turf(T)
@@ -61,15 +77,24 @@
 	. = ..()
 	if(. || !length(GLOB.od_ship_levels))
 		return
-	return !!(od_hull_near(src) || od_hull_beside(src))
+	return !!(od_hull_near(src, null, TRUE) || od_hull_beside(src))
 
 /// Mobs push off a backup atom; a hull turf next to them is one (and a floating mob holds on to it: SHUTTLE-17)
 /mob/get_spacemove_backup(moving_direction, continuous_move, include_floors = FALSE)
 	. = ..()
-	if(. || !length(GLOB.od_ship_levels))
+	if(!length(GLOB.od_ship_levels))
+		return
+	// range() sees across the hull: a moving ship's grille or window does not stop a drift beside it either
+	if(. && continuous_move)
+		var/atom/found = .
+		var/datum/od_ship/across = found.z != z ? GLOB.od_ship_levels["[found.z]"] : null
+		if(across?.flying && (across.grid.speed > 0.1 || abs(across.grid.angular_velocity) > 0.5))
+			. = null
+	if(.)
 		return
 	var/list/hull = list()
-	var/datum/od_ship/S = od_hull_near(src, hull)
+	// A drift beside a moving hull goes on (it let go: the hull's velocity, SHUTTLE-23); a key push off it still works
+	var/datum/od_ship/S = od_hull_near(src, hull, continuous_move)
 	if(S)
 		// Off for now: the hold is by click only. Remove the comment to hold on at a push off the hull.
 		//od_auto_hold(src, S)

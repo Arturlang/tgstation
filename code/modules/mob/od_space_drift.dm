@@ -33,6 +33,18 @@
 	else
 		od_push()
 
+/// tg's angle (0 north, clockwise) of a velocity x east, y north
+/proc/od_vector_angle(vx, vy)
+	return SIMPLIFY_DEGREES(arctan(vy, vx))
+
+/// A drift with no speed of its own: the engine keeps the velocity of the hull it let go of (od_drift(M, 0, 0)). tg's
+/// stop rules act on it as on any drift; an impulse gives it tg's speed.
+/datum/drift_handler/od_carry
+	od_carry_only = TRUE
+
+/datum/drift_handler
+	var/od_carry_only = FALSE
+
 /// Tiles a second of tg's loop at this force: a tile each get_loop_delay, rounded to a tick as the loop does
 /datum/drift_handler/proc/od_speed()
 	var/delay = max(round(get_loop_delay(parent), world.tick_lag), world.tick_lag)
@@ -42,7 +54,7 @@
 /datum/drift_handler/proc/od_push()
 	if(QDELETED(src) || QDELETED(parent))
 		return
-	var/speed = od_speed()
+	var/speed = od_carry_only ? 0 : od_speed()
 	od_started = TRUE
 	if(!od_drift(parent, sin(od_angle) * speed, cos(od_angle) * speed))
 		qdel(src)
@@ -50,7 +62,9 @@
 /// tg's newtonian_impulse: a new impulse replaces the drift, unless it is weaker and the same way
 /datum/drift_handler/proc/od_impulse(inertia_angle, additional_force, controlled_cap)
 	var/new_force = clamp(additional_force / parent.inertia_force_weight, 0, controlled_cap)
-	if(new_force < drift_force && od_angle == inertia_angle)
+	if(od_carry_only)
+		od_carry_only = FALSE
+	else if(new_force < drift_force && od_angle == inertia_angle)
 		return TRUE
 	drift_force = new_force
 	if(drift_force < 0.1) // Rounding issues
