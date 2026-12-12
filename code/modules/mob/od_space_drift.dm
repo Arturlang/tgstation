@@ -91,7 +91,12 @@
 	if(QDELETED(src))
 		return
 	inertia_moving = FALSE
-	if(!handler || drift_handler != handler || QDELETED(handler))
+	if(!handler)
+		// A drift tg did not start (let go of a moving hull: its velocity): it ends in gravity
+		if(. && has_gravity())
+			od_drift_stop(src)
+		return
+	if(drift_handler != handler || QDELETED(handler))
 		return
 	setDir(old_dir)
 	// A failed step: the engine puts it back and ends the drift (od_drift_ended)
@@ -106,5 +111,158 @@
 /atom/movable/od_drift_ended()
 	if(drift_handler?.od_engine && drift_handler.od_started)
 		qdel(drift_handler)
+
+// Zero-g walks (the user: "if you are nograv you should use pixel movement"). A mob with no gravity that tg lets move
+// (Process_Spacemove: a wall, floor, lattice or hull in reach, a jetpack) does not step a tile a key: while the key is
+// held the engine moves it at its walk speed between tiles. At each tile tg's checks run again, as for a step: gravity
+// there: on to the tile's centre and tile steps from there; nothing to hold: tg's drift (newtonian_move, push-off
+// speed), on at the walk speed to the tile's centre first. Key let go: tg's newtonian_move decides; something to hold
+// (or stabilisers): it stops where it is; else it drifts. Walls stop it (od_drift_blocked, Bump as a step).
+
+/mob
+	/// The key of a zero-g walk (0: none)
+	var/od_zg_key = 0
+	/// The way it walks: the key, or one part of a diagonal key along a wall
+	var/od_zg_dir = 0
+	/// Tiles a second
+	var/od_zg_speed = 0
+	/// Velocity last given to the engine
+	var/od_zg_vx = 0
+	var/od_zg_vy = 0
+	/// world.time of the last key
+	var/od_zg_tick = 0
+	/// A walk stopped by a block tries again from this time (tg: a step each move delay)
+	var/od_zg_retry = 0
+
+/// Does this mob walk by the engine with no gravity? Mobs tg makes float; not pulled (tg steps it), buckled, thrown.
+/mob/proc/od_zerog_wants()
+#ifdef OPENDREAM_NO_ZEROG_WALK // Test opt-out: tg's tile steps
+	return FALSE
+#endif
+	if(!isturf(loc) || pulledby || buckled || throwing || has_gravity())
+		return FALSE
+	if((movement_type & FLYING) || HAS_TRAIT(src, TRAIT_SPACEWALK) || HAS_TRAIT(src, TRAIT_FREE_FLOAT_MOVEMENT))
+		return FALSE
+	return TRUE
+
+/// A diagonal key along a wall: the part that is free
+/mob/proc/od_zerog_way(direct)
+	if(!(direct & (direct - 1)))
+		return direct
+	var/turf/ns = get_step(src, direct & (NORTH|SOUTH))
+	var/turf/ew = get_step(src, direct & (EAST|WEST))
+	var/ns_shut = !ns || ns.density
+	var/ew_shut = !ew || ew.density
+	if(ns_shut && !ew_shut)
+		return direct & (EAST|WEST)
+	if(ew_shut && !ns_shut)
+		return direct & (NORTH|SOUTH)
+	return direct
+
+/// Across the way of a walk: back onto the tile's row, at most half the walk speed
+/proc/od_zerog_lane(offset, speed)
+	if(abs(offset) < 0.005)
+		return 0
+	return (offset > 0 ? -1 : 1) * min(speed * 0.5, abs(offset) * 10 / world.tick_lag)
+
+/// A movement key this tick (client/Move, after tg's checks). Each tick while held.
+/mob/proc/od_zerog_key(direct)
+	od_zg_tick = world.time
+	var/speed = 10 / max(cached_multiplicative_slowdown, world.tick_lag)
+	var/way = od_zerog_way(direct)
+	var/list/info = od_drift_info(src)
+	var/vx = (way & EAST) ? speed : (way & WEST) ? -speed : 0
+	var/vy = (way & NORTH) ? speed : (way & SOUTH) ? -speed : 0
+	if(vx && vy)
+		vx *= 0.7071
+		vy *= 0.7071
+	if(info)
+		if(!vx)
+			vx = od_zerog_lane(info[3], speed)
+		if(!vy)
+			vy = od_zerog_lane(info[4], speed)
+	var/moving = info && (info[1] || info[2])
+	if(od_zg_key == direct)
+		if(moving && vx == od_zg_vx && vy == od_zg_vy)
+			return TRUE
+		// Against a block: again after a step's time (an airlock it bumped opens)
+		if(!moving && world.time < od_zg_retry)
+			return FALSE
+	// A walk takes over from tg's drift (as a jetpack step does)
+	if(drift_handler)
+		QDEL_NULL(drift_handler)
+	od_zg_key = direct
+	od_zg_dir = way
+	od_zg_speed = speed
+	od_zg_vx = vx
+	od_zg_vy = vy
+	od_zg_retry = world.time + cached_multiplicative_slowdown
+	setDir(way)
+	if(!od_drift(src, vx, vy))
+		od_zg_key = 0
+		return FALSE
+	return TRUE
+
+/// End of SSinput's keyLoop for this tick: a zero-g walk with no key this tick is let go
+/atom/movable/proc/od_zerog_keyloop_end()
+	return
+
+/mob/od_zerog_keyloop_end()
+	if(od_zg_key && od_zg_tick != world.time)
+		od_zerog_release()
+
+/// The key was let go (or another key, or gravity): tg's newtonian_move decides: something to hold: it stops where
+/// it is; else tg's drift the way it walked
+/mob/proc/od_zerog_release()
+	var/way = od_zg_dir
+	od_zg_key = od_zg_dir = 0
+	od_zg_vx = od_zg_vy = 0
+	if(drift_handler || !od_drift_info(src))
+		return
+	if(!way || !newtonian_move(dir2angle(way)))
+		od_drift_stop(src)
+
+/// The walk's centre crossed into the next tile: tg's checks of a step there
+/mob/od_drift_step(turf/T, Dir)
+	if(!od_zg_key)
+		return ..()
+	// No key for more than a tick (keyLoop not run: another focus)
+	if(world.time - od_zg_tick > 2 * world.tick_lag)
+		od_zerog_release()
+		return ..()
+	var/old_dir = dir
+	var/atom/old_loc = loc
+	inertia_moving = TRUE
+	. = Move(T, Dir, DELAY_TO_GLIDE_SIZE(10 / od_zg_speed))
+	if(QDELETED(src))
+		return
+	inertia_moving = FALSE
+	if(!od_zg_key)
+		return
+	setDir(od_zg_dir)
+	if(!.)
+		return
+#ifdef OPENDREAM_SHUTTLES
+	// Off a ship's grid (let go of the hull): the way in the host's frame
+	if(old_loc && old_loc.z != z)
+		od_zg_dir = od_frame_dir(od_zg_dir, old_loc.z, z)
+		od_zg_key = od_zg_dir
+		setDir(od_zg_dir)
+#endif
+	SEND_SIGNAL(src, COMSIG_MOB_CLIENT_MOVED, od_zg_dir, old_dir, old_loc)
+	if(has_gravity())
+		// Into gravity: on to the tile's centre, the next key steps from there
+		var/list/info = od_drift_info(src)
+		od_zg_key = od_zg_dir = 0
+		od_drift_stop(src, TRUE)
+		if(client && info)
+			client.move_delay = world.time + sqrt(info[3] ** 2 + info[4] ** 2) * 10 / od_zg_speed
+		return
+	if(!Process_Spacemove(od_zg_dir))
+		// Nothing to hold here: tg's drift from this tile
+		var/way = od_zg_dir
+		od_zg_key = od_zg_dir = 0
+		if(!newtonian_move(dir2angle(way)))
+			od_drift_stop(src)
 
 #endif

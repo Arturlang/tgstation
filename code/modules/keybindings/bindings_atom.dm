@@ -14,6 +14,10 @@
 		// No input == our removal would have done nothing
 		// So we can safely forget about it
 		user.next_move_dir_sub = NONE
+#ifdef OPENDREAM_SPACE_DRIFT
+		// OD SPACE DRIFT: a zero-g walk's key was let go
+		od_zerog_keyloop_end()
+#endif
 		return FALSE
 
 	if(user.next_move_dir_sub)
@@ -45,8 +49,14 @@
 #else
 		user.Move(get_step(src, movement_dir), movement_dir)
 #endif
+#ifdef OPENDREAM_SPACE_DRIFT
+		od_zerog_keyloop_end()
+#endif
 		return !!movement_dir //true if there was actually any player input
 
+#ifdef OPENDREAM_SPACE_DRIFT
+	od_zerog_keyloop_end()
+#endif
 	return FALSE
 
 /client/proc/calculate_move_dir()

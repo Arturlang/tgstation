@@ -91,11 +91,25 @@ GAME_VERB_HIDDEN(/client, drop_item, "drop item")
 		var/atom/loc_atom = mob.loc
 		return loc_atom.relaymove(mob, direct)
 
+#ifdef OPENDREAM_SPACE_DRIFT
+	// OD SPACE DRIFT: a zero-g walk goes on while its key is held (tg's checks run again at each tile); another key or
+	// gravity: let go first, tg's rules from here
+	if(mob.od_zg_key)
+		if(mob.od_zg_key == direct && mob.od_zerog_wants())
+			return mob.od_zerog_key(direct)
+		mob.od_zerog_release()
+#endif
 	if(!mob.Process_Spacemove(direct))
 		return FALSE
 
 	if(SEND_SIGNAL(mob, COMSIG_MOB_CLIENT_PRE_MOVE, args) & COMSIG_MOB_CLIENT_BLOCK_PRE_MOVE)
 		return FALSE
+
+#ifdef OPENDREAM_SPACE_DRIFT
+	// No gravity and tg lets it move: the engine walks it between tiles in place of a tile step
+	if(mob.od_zerog_wants())
+		return mob.od_zerog_key(direct)
+#endif
 
 	//We are now going to move
 	var/add_delay = mob.cached_multiplicative_slowdown
