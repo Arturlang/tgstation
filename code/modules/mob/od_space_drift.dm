@@ -147,6 +147,8 @@
 	var/od_zg_tick = 0
 	/// A walk stopped by a block tries again from this time (tg: a step each move delay)
 	var/od_zg_retry = 0
+	/// A flying shuttle's door the walk goes to (OD SHUTTLES)
+	var/turf/od_zg_door
 
 /// Does this mob walk by the engine with no gravity? Mobs tg makes float; not pulled (tg steps it), buckled, thrown.
 /mob/proc/od_zerog_wants()
@@ -190,25 +192,31 @@
 	if(vx && vy)
 		vx *= 0.7071
 		vy *= 0.7071
-	if(info)
-		var/lane_x = 0
-		var/lane_y = 0
+	var/od_aimed = FALSE
 #ifdef OPENDREAM_SHUTTLES
-		// OD SHUTTLES: onto a flying shuttle's hull (a door): the lane is that turf's row, not the station's. A moving
-		// or turned door is off the station's rows: the walk went into the wall beside it and stopped there.
-		var/turf/od_to = get_step(src, way)
-		if(od_to && od_to.z != z && !isspaceturf(od_to))
-			var/list/od_off = get_offset_world(loc, od_to)
-			// Within its own tile's row: a door off by more than half a tile (a turned pose) took it over the edge
-			// into the row beside, where the step ahead is the wall
-			if(od_off)
-				lane_x = clamp(od_off[1], -0.45, 0.45)
-				lane_y = clamp(od_off[2], -0.45, 0.45)
+	// OD SHUTTLES: onto a flying shuttle's hull through an open turf (its door): straight at that turf's middle, at walk
+	// speed. A moving or turned door is off the station's rows; walking a row (or a lane towards the door) went into the
+	// wall beside it. The door is kept while the key is held: a moving ship's wall can come into the step's place.
+	var/turf/od_to = get_step(src, way)
+	if(od_to && od_to.z != z && !isspaceturf(od_to) && !od_to.is_blocked_turf(exclude_mobs = TRUE))
+		od_zg_door = od_to
+	var/list/od_off = od_zg_door && od_zg_door.z != z ? get_offset_world(loc, od_zg_door) : null
+	if(!od_off || od_off[1] ** 2 + od_off[2] ** 2 > 2.6)
+		od_zg_door = null
+	else
+		var/ax = od_off[1] - (info ? info[3] : 0)
+		var/ay = od_off[2] - (info ? info[4] : 0)
+		var/dist = sqrt(ax * ax + ay * ay)
+		if(dist > 0.05)
+			vx = ax / dist * speed
+			vy = ay / dist * speed
+			od_aimed = TRUE
 #endif
+	if(info && !od_aimed)
 		if(!vx)
-			vx = od_zerog_lane(info[3] - lane_x, speed)
+			vx = od_zerog_lane(info[3], speed)
 		if(!vy)
-			vy = od_zerog_lane(info[4] - lane_y, speed)
+			vy = od_zerog_lane(info[4], speed)
 	var/moving = info && (info[1] || info[2])
 	if(od_zg_key == direct)
 		if(moving && vx == od_zg_vx && vy == od_zg_vy)
@@ -245,6 +253,7 @@
 	var/way = od_zg_dir
 	od_zg_key = od_zg_dir = 0
 	od_zg_vx = od_zg_vy = 0
+	od_zg_door = null
 	if(drift_handler || !od_drift_info(src))
 		return
 	if(!way || !newtonian_move(dir2angle(way)))
