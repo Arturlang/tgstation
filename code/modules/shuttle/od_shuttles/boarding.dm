@@ -44,12 +44,24 @@
 				hull_out?.Add(hull)
 				return S
 
+/// On a flying ship's level beside its hull (a mob that holds on: SHUTTLE-23): a hull turf in reach, else null
+/proc/od_hull_beside(atom/movable/A)
+	var/turf/here = get_turf(A)
+	if(!here || !isspaceturf(here))
+		return null
+	var/datum/od_ship/S = GLOB.od_ship_levels["[here.z]"]
+	if(!S?.flying)
+		return null
+	for(var/turf/T in range(1, here))
+		if(!isspaceturf(T))
+			return T
+
 /// Next to a flying hull a thing in space can push off it, as off a wall
 /atom/movable/handle_spacemove_grabbing()
 	. = ..()
 	if(. || !length(GLOB.od_ship_levels))
 		return
-	return !!od_hull_near(src)
+	return !!(od_hull_near(src) || od_hull_beside(src))
 
 /// Mobs push off a backup atom; a hull turf next to them is one (and a floating mob holds on to it: SHUTTLE-17)
 /mob/get_spacemove_backup(moving_direction, continuous_move, include_floors = FALSE)
@@ -62,10 +74,12 @@
 		// Off for now: the hold is by click only. Remove the comment to hold on at a push off the hull.
 		//od_auto_hold(src, S)
 		return hull[1]
+	// Held on the ship's grid: the hull beside it, floor tiles too
+	return od_hull_beside(src)
 
-/// SHUTTLE-17 (the user: holding on should be automatic): a living mob that floats (no gravity, not buckled, able to
-/// act) next to a slow hull holds on by itself; OpenDream carries it, keeps the hold while it crawls along the hull
-/// and lets go when it moves away (it then drifts by tg's own rules; the ship's speed is not added: default)
+/// SHUTTLE-17/23: a living mob that floats (no gravity, not buckled, able to act) next to a slow hull holds on.
+/// OpenDream puts it on the ship's grid beside the hull (hold_on_grid: turned and carried with the ship, its moves in
+/// the ship's tiles); it lets go when it moves away from the hull, and drifts off with the hull's velocity added
 /proc/od_auto_hold(mob/living/L, datum/od_ship/S)
 	if(!istype(L) || !S?.grid || L.buckled || L.incapacitated || L.has_gravity())
 		return FALSE
