@@ -857,7 +857,11 @@
 				if(!. && set_dir_on_move && update_dir)
 					setDir(first_step_dir)
 				else if(!inertia_moving)
+#ifdef OPENDREAM_SHUTTLES
+					newtonian_move(dir2angle(od_frame_dir(direct, oldloc?.z, z)))
+#else
 					newtonian_move(dir2angle(direct))
+#endif
 			moving_diagonally = 0
 			return
 
@@ -930,7 +934,16 @@
 	SHOULD_CALL_PARENT(TRUE)
 
 	if (!moving_diagonally && !inertia_moving && momentum_change && movement_dir)
+#ifdef OPENDREAM_SHUTTLES
+		// OD SHUTTLES: a move onto another level (off or onto a flying shuttle) pushes in the new level's frame; the dir
+		// is the old one's (at 180 degrees a step off the deck drifted back into the hull)
+		if(old_loc && old_loc.z != z)
+			newtonian_move(dir2angle(od_frame_dir(movement_dir, old_loc.z, z)))
+		else
+			newtonian_move(dir2angle(movement_dir))
+#else
 		newtonian_move(dir2angle(movement_dir))
+#endif
 
 	SEND_SIGNAL(src, COMSIG_MOVABLE_MOVED, old_loc, movement_dir, forced, old_locs, momentum_change)
 
