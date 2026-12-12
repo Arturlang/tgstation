@@ -297,7 +297,8 @@
 		od_zg_key = od_zg_dir = 0
 		od_drift_stop(src, TRUE)
 		if(client && info)
-			client.move_delay = world.time + sqrt(info[3] ** 2 + info[4] ** 2) * 10 / od_zg_speed
+			// In the tick it gets there (rounded up it waited a tick at the centre: still frames at 240 fps)
+			client.move_delay = world.time + FLOOR(sqrt(info[3] ** 2 + info[4] ** 2) * 10 / od_zg_speed, world.tick_lag)
 		return
 	if(!Process_Spacemove(od_zg_dir))
 		// Nothing to hold here: tg's drift from this tile
