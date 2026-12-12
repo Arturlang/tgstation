@@ -197,11 +197,15 @@
 	// OD SHUTTLES: onto a flying shuttle's hull through an open turf (its door): straight at that turf's middle, at walk
 	// speed. A moving or turned door is off the station's rows; walking a row (or a lane towards the door) went into the
 	// wall beside it. The door is kept while the key is held: a moving ship's wall can come into the step's place.
+	// Only the door of this key's walk, and only ahead of the key (one kept from a walk before took a walk out of the
+	// shuttle straight back in)
+	if(od_zg_key != direct)
+		od_zg_door = null
 	var/turf/od_to = get_step(src, way)
 	if(od_to && od_to.z != z && !isspaceturf(od_to) && !od_to.is_blocked_turf(exclude_mobs = TRUE))
 		od_zg_door = od_to
 	var/list/od_off = od_zg_door && od_zg_door.z != z ? get_offset_world(loc, od_zg_door) : null
-	if(!od_off || od_off[1] ** 2 + od_off[2] ** 2 > 2.6)
+	if(!od_off || od_off[1] ** 2 + od_off[2] ** 2 > 2.6 || od_off[1] * (vx || 0) + od_off[2] * (vy || 0) <= 0)
 		od_zg_door = null
 	else
 		var/ax = od_off[1] - (info ? info[3] : 0)
