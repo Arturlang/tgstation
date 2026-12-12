@@ -199,9 +199,11 @@
 		var/turf/od_to = get_step(src, way)
 		if(od_to && od_to.z != z && !isspaceturf(od_to))
 			var/list/od_off = get_offset_world(loc, od_to)
+			// Within its own tile's row: a door off by more than half a tile (a turned pose) took it over the edge
+			// into the row beside, where the step ahead is the wall
 			if(od_off)
-				lane_x = od_off[1]
-				lane_y = od_off[2]
+				lane_x = clamp(od_off[1], -0.45, 0.45)
+				lane_y = clamp(od_off[2], -0.45, 0.45)
 #endif
 		if(!vx)
 			vx = od_zerog_lane(info[3] - lane_x, speed)
