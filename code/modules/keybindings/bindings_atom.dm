@@ -37,11 +37,13 @@
 		// dir (facing, the push off in space) is the one OpenDream steps in
 		var/turf/od_to = get_step(src, movement_dir)
 		var/od_dir = od_step_dir(src, movement_dir)
-		// A step onto another level (on or off the shuttle): the dir in that level's frame, so the mob faces the way
-		// it goes from the first tick there
-		if(od_to && od_to.z != z)
-			od_dir = od_frame_dir(od_dir, z, od_to.z)
+		var/od_z = z
+		// Move() gets the dir in this level's frame: it makes a diagonal step two straight step()s from here (a dir
+		// in the other level's frame sent them the wrong way at odd angles, and a blocked step faced away)
 		user.Move(od_to, od_dir)
+		// Onto another level (on or off the shuttle): it faces that way in the new frame from the first tick there
+		if(z != od_z)
+			setDir(od_frame_dir(od_dir, od_z, z))
 #else
 		user.Move(get_step(src, movement_dir), movement_dir)
 #endif
