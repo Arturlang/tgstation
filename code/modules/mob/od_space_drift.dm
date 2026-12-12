@@ -191,10 +191,22 @@
 		vx *= 0.7071
 		vy *= 0.7071
 	if(info)
+		var/lane_x = 0
+		var/lane_y = 0
+#ifdef OPENDREAM_SHUTTLES
+		// OD SHUTTLES: onto a flying shuttle's hull (a door): the lane is that turf's row, not the station's. A moving
+		// or turned door is off the station's rows: the walk went into the wall beside it and stopped there.
+		var/turf/od_to = get_step(src, way)
+		if(od_to && od_to.z != z && !isspaceturf(od_to))
+			var/list/od_off = get_offset_world(loc, od_to)
+			if(od_off)
+				lane_x = od_off[1]
+				lane_y = od_off[2]
+#endif
 		if(!vx)
-			vx = od_zerog_lane(info[3], speed)
+			vx = od_zerog_lane(info[3] - lane_x, speed)
 		if(!vy)
-			vy = od_zerog_lane(info[4], speed)
+			vy = od_zerog_lane(info[4] - lane_y, speed)
 	var/moving = info && (info[1] || info[2])
 	if(od_zg_key == direct)
 		if(moving && vx == od_zg_vx && vy == od_zg_vy)
