@@ -536,7 +536,12 @@ GLOBAL_LIST_EMPTY(lighting_sheets)
 #ifdef OPENDREAM_ENGINE_LIGHTING
 	// OD: the engine gets the source too (it works out the same corners: falloff_at_coord, view() of source_turf);
 	// offset_x/y are tg's basis shift, the light's place is the other sign. Engine only: no corners in DM.
-	od_set_light(source_atom, light_range, light_power, rgb(lum_r * 255, lum_g * 255, lum_b * 255), light_height, light_angle, light_dir, -offset_x, -offset_y, source_turf)
+	// A light on a movable that stands on source_turf (or held one level down) follows that movable on the engine: the
+	// SS14 look draws it where the movable is drawn (its glide); the turf is the same, so light levels are tg's.
+	var/turf/od_turf = source_turf
+	if(ismovable(top_atom) && top_atom.loc == source_turf && (source_atom == top_atom || source_atom.loc == top_atom))
+		od_turf = null
+	od_set_light(source_atom, light_range, light_power, rgb(lum_r * 255, lum_g * 255, lum_b * 255), light_height, light_angle, light_dir, -offset_x, -offset_y, od_turf)
 	if(OD_LIGHT_ONLY)
 		applied_lum_r = lum_r
 		applied_lum_g = lum_g
