@@ -132,6 +132,12 @@
 // there: on to the tile's centre and tile steps from there; nothing to hold: tg's drift (newtonian_move, push-off
 // speed), on at the walk speed to the tile's centre first. Key let go: tg's newtonian_move decides; something to hold
 // (or stabilisers): it stops where it is; else it drifts. Walls stop it (od_drift_blocked, Bump as a step).
+// Each player picks it (menu OpenDream > Zero-g pixel movement, saved per player, off by default). Off, or a mob with
+// no client: tg's tile steps. The drift (nothing to hold) is the engine's for everyone.
+
+#ifndef OPENDREAM_NO_ZEROG_WALK
+GLOBAL_VAR_INIT(od_zerog_walk_offered, od_zerog_walk_choice(TRUE))
+#endif
 
 /mob
 	/// The key of a zero-g walk (0: none)
@@ -150,11 +156,13 @@
 	/// A flying shuttle's door the walk goes to (OD SHUTTLES)
 	var/turf/od_zg_door
 
-/// Does this mob walk by the engine with no gravity? Mobs tg makes float; not pulled (tg steps it), buckled, thrown.
+/// Does this mob walk by the engine with no gravity? Its player picked it; mobs tg makes float; not pulled (tg steps it), buckled, thrown.
 /mob/proc/od_zerog_wants()
 #ifdef OPENDREAM_NO_ZEROG_WALK // Test opt-out: tg's tile steps
 	return FALSE
 #endif
+	if(!client || !od_zerog_walk(client))
+		return FALSE
 	if(!isturf(loc) || pulledby || buckled || throwing || has_gravity())
 		return FALSE
 	if((movement_type & FLYING) || HAS_TRAIT(src, TRAIT_SPACEWALK) || HAS_TRAIT(src, TRAIT_FREE_FLOAT_MOVEMENT))
