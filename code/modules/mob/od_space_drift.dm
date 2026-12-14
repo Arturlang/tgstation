@@ -155,6 +155,9 @@ GLOBAL_VAR_INIT(od_zerog_walk_offered, od_zerog_walk_choice(TRUE))
 	var/od_zg_retry = 0
 	/// A flying shuttle's door the walk goes to (OD SHUTTLES)
 	var/turf/od_zg_door
+	/// A walk let go with something to hold runs on this way till od_zg_runon_end (world.time)
+	var/od_zg_runon = 0
+	var/od_zg_runon_end = 0
 
 /// Does this mob walk by the engine with no gravity? Its player picked it; mobs tg makes float; not pulled (tg steps it), buckled, thrown.
 /mob/proc/od_zerog_wants()
@@ -240,6 +243,7 @@ GLOBAL_VAR_INIT(od_zerog_walk_offered, od_zerog_walk_choice(TRUE))
 	if(drift_handler)
 		QDEL_NULL(drift_handler)
 	od_zg_key = direct
+	od_zg_runon = 0
 	od_zg_dir = way
 	od_zg_speed = speed
 	od_zg_vx = vx
@@ -270,11 +274,21 @@ GLOBAL_VAR_INIT(od_zerog_walk_offered, od_zerog_walk_choice(TRUE))
 		return
 	if(!way || !newtonian_move(dir2angle(way)))
 		od_drift_stop(src)
+		// The run-on can enter a tile with nothing to hold: tg drifts from there
+		od_zg_runon = way
+		od_zg_runon_end = world.time + 3 * world.tick_lag
 
 /// The walk's centre crossed into the next tile: tg's checks of a step there
 /mob/od_drift_step(turf/T, Dir)
 	if(!od_zg_key)
-		return ..()
+		. = ..()
+		var/way = od_zg_runon
+		if(way && world.time > od_zg_runon_end)
+			way = od_zg_runon = 0
+		if(. && way && !QDELETED(src) && !drift_handler && !has_gravity())
+			od_zg_runon = 0
+			newtonian_move(dir2angle(way))
+		return
 	// No key for more than a tick (keyLoop not run: another focus)
 	if(world.time - od_zg_tick > 2 * world.tick_lag)
 		od_zerog_release()
