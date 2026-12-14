@@ -5107,6 +5107,7 @@
 #include "code\modules\lighting\lighting_source.dm"
 #include "code\modules\lighting\lighting_turf.dm"
 #include "code\modules\lighting\od_engine_lighting.dm"
+#include "code\modules\lighting\od_light_anim.dm"
 #include "code\modules\lighting\od_light_demo.dm"
 #include "code\modules\lighting\static_lighting_area.dm"
 #include "code\modules\loadout\loadout_categories.dm"

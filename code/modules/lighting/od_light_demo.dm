@@ -323,4 +323,47 @@ GLOBAL_LIST_EMPTY(od_demo_probes)
 			log_world("OD LIGHT DOOR [at.x],[at.y],[at.z] from [spot.x],[spot.y] dir [dir]")
 			return
 	to_chat(src, span_warning("No such door."))
+
+/// Engine light effects, wave 1, round you: a bright lamp (bloom), a pulsing, a failing and a fire lamp (animated,
+/// run on the client), a lit flashlight in your hand (its shadow moves with you each frame). Turns this client's
+/// Engine lighting, Bloom and Animated lights on for the session. 0 takes the lamps away.
+/mob/verb/od_light_effects(on as num)
+	set name = "OD Light Effects"
+	set category = "OD Light"
+	for(var/obj/effect/od_demo_lamp/old in GLOB.od_demo_lamps)
+		qdel(old)
+	GLOB.od_demo_lamps = list()
+	if(!on)
+		return
+	var/turf/here = get_turf(src)
+	var/list/lamps = list(
+		list(-3, 2, 3, 3, "#FFFFFF", null),
+		list(3, 2, 3, 1.2, "#FF3020", "pulse"),
+		list(-3, -2, 3, 1, "#C0E0FF", "failing"),
+		list(3, -2, 4, 1.5, "#FF9030", "fire"))
+	for(var/list/spec in lamps)
+		var/turf/at = locate(here.x + spec[1], here.y + spec[2], here.z)
+		if(!at)
+			continue
+		var/obj/effect/od_demo_lamp/lamp = new(at)
+		lamp.set_light(spec[3], spec[4], spec[5])
+		if(spec[6])
+			od_light_anim(lamp, spec[6], 1, spec[6] == "fire" ? 0.35 : 0.8)
+		GLOB.od_demo_lamps += lamp
+	if(ishuman(src))
+		od_light_flashlight()
+	if(client)
+		winset(client, "opendream_enginelight", "is-checked=true")
+		winset(client, "opendream_lightfx_bloom", "is-checked=true")
+		winset(client, "opendream_lightfx_anim", "is-checked=true")
+	to_chat(src, span_notice("Light effects: bright lamp NW (bloom), pulse NE, failing SW, fire SE. Walk with the flashlight past a wall corner. Menu OpenDream > Light effects switches them."))
+
+GLOBAL_LIST_EMPTY(od_demo_lamps)
+
+/obj/effect/od_demo_lamp
+	name = "demo lamp"
+	icon = 'icons/obj/lighting.dmi'
+	icon_state = "lantern"
+	anchored = TRUE
+	light_system = COMPLEX_LIGHT
 #endif
